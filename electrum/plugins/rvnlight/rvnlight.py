@@ -61,8 +61,8 @@ def chain_of_wallet(net=None) -> Dict[str, str]:
 
 def toll_line(q: Dict, coin: str) -> Tuple[Optional[str], bool]:
     """(text, blocked) for a quote of a tolled asset: the seller pays the toll on chain and the price includes it.
-    toll_verified false (the server's terms differ from the seller's) blocks the purchase; null shows
-    "toll unverified". (None, False) when the quote has no toll."""
+    toll_verified false (the server's terms differ from the seller's) blocks the purchase; null (a server
+    below 1.13) shows that the seller stated it and the server did not verify it. (None, False) when the quote has no toll."""
     sats = q.get('toll_sats')
     if not sats:
         return None, False
@@ -73,7 +73,7 @@ def toll_line(q: Dict, coin: str) -> Tuple[Optional[str], bool]:
     if v is False:
         return text + '. ' + _("The toll does not match the asset's toll on the chain: not buying."), True
     if v is None:
-        return text + ' (' + _('toll unverified') + ')', False
+        return text + ' (' + _('toll stated by the seller, not verified by your server') + ')', False
     return text, False
 
 

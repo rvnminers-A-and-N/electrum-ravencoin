@@ -205,7 +205,7 @@ class TestRvnLightWallet(ElectrumTestCase):
         self.assertNotIn('unverified', text)
         text, blocked = toll_line(dict(q, toll_verified=None), 'RVN')
         self.assertFalse(blocked)
-        self.assertIn('toll unverified', text)
+        self.assertIn('not verified by your server', text)
         text, blocked = toll_line(dict(q, toll_verified=False), 'RVN')
         self.assertTrue(blocked)
 

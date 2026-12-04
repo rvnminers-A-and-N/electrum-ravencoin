@@ -221,6 +221,8 @@ class SwapDialog(WindowModalDialog):
         if rec.get('toll_sats'):
             text += ' ' + _('(toll {} {} to {})').format(format_coin(int(rec['toll_sats'])), self.wallet_coin(),
                                                          rec.get('toll_address') or '?')
+        if rec.get('pay') == 'node' and rec.get('ln_payment'):
+            text += ' ' + _('(Lightning payment: {})').format(rec['ln_payment'])
         if st == 'swept' and rec.get('sweep_txid'):
             text += f" ({rec['sweep_txid']})"
         if st == 'failed' and rec.get('error'):
