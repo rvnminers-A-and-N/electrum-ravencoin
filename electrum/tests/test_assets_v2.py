@@ -173,6 +173,24 @@ class TestTolls(ElectrumTestCase):
         self.assertEqual([], format_v2_details(None))
 
 
+class TestTollBreakdown(ElectrumTestCase):
+
+    def test_breakdown_per_holder(self):
+        from electrum.asset import toll_breakdown
+        h1, h2, me, you = b'\x01' * 25, b'\x02' * 25, b'\x03' * 25, b'\x04' * 25
+        terms = {'ACME': (10 ** 7, h1), 'GOLD': (2 * 10 ** 7, h1), 'TIN': (10 ** 7, h2)}
+        ins = [('ACME', me, 10 * 10 ** 8), ('GOLD', me, 10 ** 8), ('TIN', me, 10 ** 8), (None, me, 10 ** 9)]
+        outs = [('ACME', you, 3 * 10 ** 8), ('ACME', me, 7 * 10 ** 8),   # change at its own script: free
+                ('GOLD', you, 10 ** 8), ('TIN', you, 10 ** 8),
+                (None, h1, 3 * 10 ** 7 + 2 * 10 ** 7), (None, h2, 5000)]
+        rows = {r['holder_script']: r for r in toll_breakdown(ins, outs, terms, None)}
+        self.assertEqual({'amount': 3 * 10 ** 7 + 2 * 10 ** 7, 'paid': 5 * 10 ** 7, 'assets': ['ACME', 'GOLD']},
+                         {k: rows[h1][k] for k in ('amount', 'paid', 'assets')})
+        self.assertEqual(10 ** 7, rows[h2]['amount'])  # 1 TIN at 0.1 per unit
+        self.assertEqual(5000, rows[h2]['paid'])       # short: the dialog refuses it
+        self.assertEqual([], toll_breakdown(ins, outs, {}, None))
+
+
 class TestPsbtChainField(ElectrumTestCase):
     # BIP174 test vector (first of test_psbt.py), with and without the chain field.
     RAW = ('70736274ff0100550200000001279a2323a5dfb51fc45f220fa58b0fc13e1e3342792a85d7e36cd6333b5cbc39'
@@ -193,9 +211,13 @@ class TestPsbtChainField(ElectrumTestCase):
         self.assertIn(PSBT_ASSETS_CHAIN_KEY, ours)
         tx = PartialTransaction.from_raw_psbt(ours)
         self.assertEqual(constants.net.rev_genesis_bytes(), tx._unknown[PSBT_ASSETS_CHAIN_KEY])
-        other = self._with_chain(constants.RavencoinTestnet.rev_genesis_bytes())
-        with self.assertRaises(SerializationError):
-            PartialTransaction.from_raw_psbt(other)
+        from electrum.transaction import PSBT_KNOWN_CHAINS
+        for gen, name in PSBT_KNOWN_CHAINS.items():
+            if gen == constants.net.GENESIS:
+                continue
+            other = self._with_chain(bytes.fromhex(gen)[::-1])
+            with self.assertRaisesRegex(SerializationError, f'for {name}; this wallet is on'):
+                PartialTransaction.from_raw_psbt(other)
         PartialTransaction.from_raw_psbt(bytes.fromhex(self.RAW))  # no field: accepted
 
 

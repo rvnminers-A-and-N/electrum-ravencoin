@@ -77,7 +77,8 @@ from .wallet_db import WalletDB
 from .ipfs_db import IPFSDB
 from . import transaction, bitcoin, coinchooser, paymentrequest, ecc, bip32
 from .transaction import (PSBT_ASSETS_CHAIN_KEY, Transaction, TxInput, UnknownTxinType, TxOutput,
-                          PartialTransaction, PartialTxInput, PartialTxOutput, TxOutpoint, script_GetOp)
+                          PartialTransaction, PartialTxInput, PartialTxOutput, TxOutpoint, script_GetOp,
+                          get_address_from_output_script)
 from .plugin import run_hook
 from .address_synchronizer import (AddressSynchronizer, TX_HEIGHT_LOCAL, METADATA_VERIFIED, METADATA_UNCONFIRMED, METADATA_UNVERIFIED,
                                    TX_HEIGHT_UNCONF_PARENT, TX_HEIGHT_UNCONFIRMED, TX_HEIGHT_FUTURE, TX_TIMESTAMP_INF)
@@ -2151,6 +2152,25 @@ class Abstract_Wallet(ABC, Logger, EventListener):
             if toll and toll.get('toll_amount'):
                 terms[asset] = (toll['toll_amount'], bytes.fromhex(toll['toll_holder_script']))
         return terms
+
+    def get_tx_tolls(self, tx: Transaction) -> List[dict]:
+        '''The asset tolls this transaction pays (assets_v2 A.4), for showing before it is sent:
+        [{'holder_script', 'holder_address', 'amount', 'paid', 'assets'}]. Toll terms come from
+        the v2 metadata the wallet holds; an asset whose metadata isn't loaded counts as untolled.'''
+        terms = self._toll_terms_for(tx.outputs())
+        if not terms:
+            return []
+        from .asset import toll_breakdown
+        ins = []
+        for i in tx.inputs():
+            spk = i.scriptpubkey
+            ins.append((i.asset, base_script_of(spk) if spk else None, i.value_sats(asset_aware=True) or 0))
+        outs = [(o.asset, base_script_of(o.scriptpubkey) if o.asset else bytes(o.scriptpubkey),
+                 o.asset_aware_value() if o.asset else o.value) for o in tx.outputs()]
+        rows = toll_breakdown(ins, outs, terms, self._global_burn_script())
+        for r in rows:
+            r['holder_address'] = get_address_from_output_script(r['holder_script'])
+        return rows
 
     def _global_burn_script(self) -> Optional[bytes]:
         addr = constants.net.BURN_ADDRESSES.GlobalBurnAddress

@@ -985,6 +985,7 @@ class TxDialog(QDialog, MessageBoxMixin):
             self.fee_warning_icon.setVisible(bool(risk_of_burning_coins))
         self.fee_label.setText(fee_str)
         self.size_label.setText(size_str)
+        self._update_toll_and_chain_labels()
         if ln_amount is None or ln_amount == 0:
             ln_amount_str = ''
         elif ln_amount > 0:
@@ -1012,6 +1013,38 @@ class TxDialog(QDialog, MessageBoxMixin):
             self.save_button.setToolTip(_("Transaction already in history or not yet signed."))
 
         run_hook('transaction_dialog_update', self)
+
+    def _update_toll_and_chain_labels(self):
+        # Asset tolls (assets_v2) the transaction pays, as the confirm dialog shows them.
+        tolls = []
+        if isinstance(self.tx, PartialTransaction) and hasattr(self.wallet, 'get_tx_tolls'):
+            try:
+                tolls = self.wallet.get_tx_tolls(self.tx)
+            except Exception:
+                tolls = []
+        if tolls:
+            parts = []
+            for t in tolls:
+                part = _('{amount} to {address} ({assets})').format(
+                    amount=self.main_window.format_amount_and_units(t['amount']),
+                    address=t['holder_address'] or t['holder_script'].hex(), assets=', '.join(t['assets']))
+                if t['paid'] < t['amount']:
+                    part += ' - <font color={}>{}</font>'.format(ColorScheme.RED.as_color().name(), _('not paid in full'))
+                parts.append(part)
+            self.toll_label.setText(_('Asset tolls') + ': ' + '; '.join(parts))
+        self.toll_label.setVisible(bool(tolls))
+        # The chain field the Ravencoin and Evrmore nodes write into a PSBT (proprietary ASSETS 00).
+        if isinstance(self.tx, PartialTransaction):
+            from electrum.transaction import PSBT_ASSETS_CHAIN_KEY, psbt_chain_name
+            field = self.tx._unknown.get(PSBT_ASSETS_CHAIN_KEY)
+            if field is None:
+                text = _('PSBT chain') + ': ' + _('not stated (made by a tool that does not write it)')
+            else:
+                text = _('PSBT chain') + ': ' + psbt_chain_name(field)
+            self.psbt_chain_label.setText(text)
+            self.psbt_chain_label.setVisible(True)
+        else:
+            self.psbt_chain_label.setVisible(False)
 
     def add_tx_stats(self, vbox):
         hbox_stats = QHBoxLayout()
@@ -1043,6 +1076,9 @@ class TxDialog(QDialog, MessageBoxMixin):
         fee_hbox.addWidget(self.fee_warning_icon)
         fee_hbox.addStretch(1)
         vbox_left.addLayout(fee_hbox)
+        self.toll_label = TxDetailLabel(word_wrap=True)
+        self.toll_label.setVisible(False)
+        vbox_left.addWidget(self.toll_label)
 
         vbox_left.addStretch(1)
         hbox_stats.addLayout(vbox_left, 50)
@@ -1058,6 +1094,9 @@ class TxDialog(QDialog, MessageBoxMixin):
         vbox_right = QVBoxLayout()
         self.size_label = TxDetailLabel()
         vbox_right.addWidget(self.size_label)
+        self.psbt_chain_label = TxDetailLabel(word_wrap=True)
+        self.psbt_chain_label.setVisible(False)
+        vbox_right.addWidget(self.psbt_chain_label)
         self.rbf_label = TxDetailLabel()
         vbox_right.addWidget(self.rbf_label)
 

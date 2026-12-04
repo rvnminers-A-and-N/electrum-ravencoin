@@ -56,6 +56,10 @@ from .amountedit import FeerateEdit, BTCAmountEdit
 from .locktimeedit import LockTimeEdit
 
 
+from electrum.logging import get_logger
+_logger = get_logger(__name__)
+
+
 class TxEditor(WindowModalDialog):
 
     def __init__(self, *, title='',
@@ -596,6 +600,15 @@ class TxEditor(WindowModalDialog):
                 self.error = long_warning
             else:
                 messages.append(long_warning)
+        tolls = self.get_tolls()
+        for t in tolls:
+            msg = _('This transfer pays a toll of {amount} to {address} for {assets} (set by the issuer).').format(
+                amount=self.main_window.format_amount_and_units(t['amount']),
+                address=t['holder_address'] or t['holder_script'].hex(), assets=', '.join(t['assets']))
+            if t['paid'] < t['amount']:
+                self.error = msg + ' ' + _('The transaction does not pay it in full and would be refused.')
+            else:
+                messages.append(msg)
         if self.tx.has_dummy_output(DummyAddress.SWAP):
             messages.append(_('This transaction will send funds to a submarine swap.'))
         # warn if spending unconf
@@ -617,6 +630,16 @@ class TxEditor(WindowModalDialog):
 
         # TODO: warn if we send change back to input address
         return messages
+
+    def get_tolls(self):
+        '''Tolls of self.tx (assets_v2), [] when there are none or the wallet can't tell.'''
+        if not self.tx or not hasattr(self.wallet, 'get_tx_tolls'):
+            return []
+        try:
+            return self.wallet.get_tx_tolls(self.tx)
+        except Exception as e:
+            _logger.info(f'cannot compute tolls: {e!r}')
+            return []
 
     def set_locktime(self):
         if not self.tx:
@@ -696,6 +719,23 @@ class ConfirmTxDialog(TxEditor):
             amount = self.output_value
             amount_str = self.main_window.format_amount_and_units(amount)
         self.amount_label.setText(amount_str)
+        self._update_toll_label()
+
+    def _update_toll_label(self):
+        if not hasattr(self, 'toll_value'):
+            return
+        tolls = self.get_tolls()
+        lines = [_('{amount} to {address} ({assets})').format(
+                     amount=self.main_window.format_amount_and_units(t['amount']),
+                     address=t['holder_address'] or t['holder_script'].hex(),
+                     assets=', '.join(t['assets']))
+                 for t in tolls]
+        if len(tolls) > 1:
+            lines.append(_('Total: {}').format(self.main_window.format_amount_and_units(
+                sum(t['amount'] for t in tolls))))
+        self.toll_value.setText('\n'.join(lines))
+        self.toll_label.setVisible(bool(tolls))
+        self.toll_value.setVisible(bool(tolls))
 
     def update_tx(self, *, fallback_to_zero_fee: bool = False):
         fee_estimator = self.get_fee_estimator()
@@ -756,6 +796,17 @@ class ConfirmTxDialog(TxEditor):
 
         grid.addWidget(HelpLabel(_("Mining Fee") + ": ", msg), 1, 0)
         grid.addLayout(self.fee_hbox, 1, 1, 1, 3)
+
+        msg = _('Some assets charge a toll on every transfer to a new holder, paid in coins to a '
+                'holder chosen by the issuer. The wallet adds it to the transaction; it is not a '
+                'mining fee and the recipient does not pay it.')
+        self.toll_label = HelpLabel(_("Asset tolls") + ": ", msg)
+        self.toll_value = QLabel('')
+        self.toll_value.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.toll_label.setVisible(False)
+        self.toll_value.setVisible(False)
+        grid.addWidget(self.toll_label, 2, 0)
+        grid.addWidget(self.toll_value, 2, 1, 1, 3)
 
         grid.addWidget(HelpLabel(_("Fee target") + ": ", self.fee_combo.help_msg), 3, 0)
         grid.addLayout(self.fee_target_hbox, 3, 1, 1, 3)

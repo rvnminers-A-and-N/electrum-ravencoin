@@ -730,6 +730,26 @@ def toll_requirements(inputs: Sequence[Tuple[Optional[str], Optional[bytes], int
     return required
 
 
+def toll_breakdown(inputs, outputs, terms: Mapping[str, Tuple[int, bytes]],
+                   global_burn_script: Optional[bytes]) -> List[dict]:
+    '''The tolls a transaction pays, per holder: [{'holder_script', 'amount', 'assets',
+    'paid'}], with 'amount' what the consensus rule asks (toll_requirements) and 'paid' the coins
+    the transaction sends to that holder script. Same arguments as toll_requirements; outputs may
+    also hold coin outputs as (None, script, value), which count as payments.'''
+    required = toll_requirements(inputs, [o for o in outputs if o[0]], terms, global_burn_script)
+    paid = {}
+    for asset, base, amount in outputs:
+        if asset is None and base is not None:
+            paid[base] = paid.get(base, 0) + amount
+    rows = []
+    for holder, amount in required.items():
+        assets = sorted(a for a, t in terms.items() if t[1] == holder
+                        and any(o[0] == a for o in outputs))
+        rows.append({'holder_script': holder, 'amount': amount, 'assets': assets,
+                     'paid': paid.get(holder, 0)})
+    return rows
+
+
 def base_script_of(scriptpubkey: bytes) -> Optional[bytes]:
     '''The K, S or A base in front of an asset envelope (or the whole plain script).'''
     from .assets_v2 import base_of, base_len

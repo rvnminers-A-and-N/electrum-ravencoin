@@ -1389,6 +1389,28 @@ def tx_from_any(raw: Union[str, bytes], *,
 PSBT_ASSETS_CHAIN_KEY = bytes.fromhex('fc0641535345545300')
 PSBT_ASSETS_P2AH_PREIMAGE_KEY = PSBT_ASSETS_CHAIN_KEY  # same bytes, in an output map
 
+# Genesis hashes (display order) of the chains whose nodes write the chain field.
+PSBT_KNOWN_CHAINS = {
+    '0000006b444bc2f2ffe627be9d9e7e7a0730000870ef6eb6da46c8eae389df90': 'Ravencoin mainnet',
+    '000000ecfc5e6324a079542221d00e10362bdc894d56500c414060eea8a3ad5a': 'Ravencoin testnet',
+    '0b2c703dc93bb63a36c4e33b85be4855ddbca2ac951a7a0a29b8de0408200a3c': 'Ravencoin regtest',
+    '0000007b11d0481b2420a7c656ef76775d54ab5b29ee7ea250bc768535693b05': 'Evrmore mainnet',
+    '00000044bc03f8460e64bc07b080f4929b1cb96fda46b8bd806e57bfb9db82f4': 'Evrmore testnet',
+    '5177b521d358ee45b83abbe2597a01511846c1bb3c08c14dc762a4649a7d2fc9': 'Evrmore regtest',
+}
+
+
+def psbt_chain_name(field: Optional[bytes]) -> Optional[str]:
+    '''The chain a PSBT chain field (genesis hash, header byte order) names, or None if unknown.'''
+    if field is None or len(field) != 32:
+        return None
+    gen = field[::-1].hex()
+    return PSBT_KNOWN_CHAINS.get(gen, f'unknown chain (genesis {gen})')
+
+
+def wallet_chain_name() -> str:
+    return PSBT_KNOWN_CHAINS.get(constants.net.GENESIS, constants.net.NET_NAME)
+
 
 class PSBTGlobalType(IntEnum):
     UNSIGNED_TX = 0
@@ -2087,7 +2109,8 @@ class PartialTransaction(Transaction):
         chain = tx._unknown.get(PSBT_ASSETS_CHAIN_KEY)
         if chain is not None and chain != constants.net.rev_genesis_bytes():
             # A missing field is fine (standard tools don't write it); another chain's is not.
-            raise SerializationError('this PSBT is for another chain or network')
+            raise SerializationError(f'this PSBT is for {psbt_chain_name(chain)}; '
+                                     f'this wallet is on {wallet_chain_name()}')
 
         for txin in tx.inputs():
             txin.validate_data()
