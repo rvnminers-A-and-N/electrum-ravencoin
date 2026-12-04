@@ -84,6 +84,9 @@ class AbstractNet:
     WIF_PREFIX: int
     ADDRTYPE_P2PKH: int
     ADDRTYPE_P2SH: int
+    # Token-controlled addresses (assets_v2 P2AH outputs); None on a chain without them.
+    ADDRTYPE_P2AH = None
+    BURN_MINT_ADDRESS = None
     SEGWIT_HRP: str
     BOLT11_HRP: str
     GENESIS: str
@@ -101,6 +104,12 @@ class AbstractNet:
         return max(0, cls.DGW_CHECKPOINTS_START + (len(cls.DGW_CHECKPOINTS) * cls.DGW_CHECKPOINTS_SPACING) - 1)
 
     @classmethod
+    def in_dgw_checkpoint_region(cls, height: int) -> bool:
+        '''True inside the DGW checkpoints (headers come in 2016-header chunks there).
+        A net without DGW checkpoints (regtest) has no such region.'''
+        return bool(cls.DGW_CHECKPOINTS) and cls.DGW_CHECKPOINTS_START <= height <= cls.max_checkpoint()
+
+    @classmethod
     def rev_genesis_bytes(cls) -> bytes:
         from . import bitcoin
         return bytes.fromhex(bitcoin.rev_hex(cls.GENESIS))
@@ -113,6 +122,8 @@ class RavencoinMainnet(AbstractNet):
     ADDRTYPE_P2PKH = 60
     ADDRTYPE_P2SH = 122
     ADDRTYPE_P2SH_ALT = 122
+    ADDRTYPE_P2AH = 40
+    BURN_MINT_ADDRESS = 'RXBurnMintXXXXXXXXXXXXXXXXXXYqLr8T'
     MATURE = 60
     SEGWIT_HRP = "rc"
     BOLT11_HRP = SEGWIT_HRP
@@ -191,6 +202,8 @@ class RavencoinTestnet(AbstractNet):
     ADDRTYPE_P2PKH = 111
     ADDRTYPE_P2SH = 196
     ADDRTYPE_P2SH_ALT = 196
+    ADDRTYPE_P2AH = 43
+    BURN_MINT_ADDRESS = 'n1BurnMintXXXXXXXXXXXXXXXXXXbVTQiY'
     MATURE = 60
     SEGWIT_HRP = "tc"
     BOLT11_HRP = SEGWIT_HRP
@@ -256,6 +269,22 @@ class RavencoinTestnet(AbstractNet):
     )
 
 
+class RavencoinRegtest(RavencoinTestnet):
+    """Local regression-test chain: loopback servers only, no default servers or peers."""
+    NET_NAME = "regtest"
+    GENESIS = "0b2c703dc93bb63a36c4e33b85be4855ddbca2ac951a7a0a29b8de0408200a3c"
+    DEFAULT_PORTS = {'t': '50101', 's': '50102'}
+    DEFAULT_SERVERS = {}
+    CHECKPOINTS = []
+    DGW_CHECKPOINTS = []
+    MATURE = 100
+    X16Rv2ActivationTS = 1569931200
+    KawpowActivationTS = 3582830167
+    KawpowActivationHeight = 2 ** 31 - 1
+    nDGWActivationBlock = 200
+    SHORT_NAME = 'rRVN'
+
+
 def all_subclasses(cls):
     """Return all (transitive) subclasses of cls."""
     res = set(cls.__subclasses__())
@@ -276,3 +305,7 @@ def set_mainnet():
 def set_testnet():
     global net
     net = RavencoinTestnet
+
+def set_regtest():
+    global net
+    net = RavencoinRegtest

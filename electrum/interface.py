@@ -630,7 +630,7 @@ class Interface(Logger):
             raise Exception(f"{repr(height)} is not a block height")
         
         # For chunks within DGW checkpoints, we need to reset to start of 2016 chunks
-        if constants.net.DGW_CHECKPOINTS_START <= height <= constants.net.max_checkpoint():
+        if constants.net.in_dgw_checkpoint_region(height):
             #print(f'interface request chunk, setting height from {height}')
             height = (height // constants.net.DGW_CHECKPOINTS_SPACING) * constants.net.DGW_CHECKPOINTS_SPACING
 
@@ -686,14 +686,22 @@ class Interface(Logger):
             self.session = session  # type: NotificationSession
             self.session.set_default_timeout(self.network.get_network_timeout_seconds(NetworkTimeout.Generic))
             try:
-                ver = await session.send_request('server.version', [self.client_name(), version.PROTOCOL_VERSION])
+                ver = await session.send_request('server.version', [self.client_name(),
+                                                                     [version.PROTOCOL_VERSION, version.PROTOCOL_VERSION_MAX]])
             except aiorpcx.jsonrpc.RPCError as e:
                 raise GracefulDisconnect(e)  # probably 'unsupported protocol version'
             if exit_early:
                 return
-            if ver[1] != version.PROTOCOL_VERSION:
+            try:
+                negotiated = util.versiontuple(ver[1])
+            except Exception:
+                negotiated = None
+            if negotiated is None or not (util.versiontuple(version.PROTOCOL_VERSION) <= negotiated
+                                          <= util.versiontuple(version.PROTOCOL_VERSION_MAX)):
                 raise GracefulDisconnect(f'server violated protocol-version-negotiation. '
-                                         f'we asked for {version.PROTOCOL_VERSION!r}, they sent {ver[1]!r}')
+                                         f'we asked for {version.PROTOCOL_VERSION!r}..{version.PROTOCOL_VERSION_MAX!r}, '
+                                         f'they sent {ver[1]!r}')
+            self.protocol_version = ver[1]
             if not self.network.check_interface_against_healthy_spread_of_connected_servers(self):
                 raise GracefulDisconnect(f'too many connected servers already '
                                          f'in bucket {self.bucket_based_on_ipaddress()}')
@@ -1202,6 +1210,31 @@ class Interface(Logger):
             raise Exception(f'bad asset: {error}')
         res = await self.session.send_request('blockchain.asset.get_meta', [asset])
         return res
+
+    def supports_assets_v2(self) -> bool:
+        pv = getattr(self, 'protocol_version', None)
+        return bool(pv) and util.versiontuple(pv) >= util.versiontuple(version.PROTOCOL_VERSION_ASSETS_V2)
+
+    async def _v2_request(self, method: str, params: list):
+        if not self.supports_assets_v2():
+            raise Exception(f'the server does not serve assets_v2 (protocol {getattr(self, "protocol_version", None)})')
+        return await self.session.send_request(method, params)
+
+    async def get_tags_for_address(self, address: str) -> dict:
+        '''Tags and freezes of a key-hash, P2SH or token-controlled address (protocol 1.13).'''
+        assert isinstance(address, str)
+        return await self._v2_request('blockchain.tag.address.list', [address])
+
+    async def get_mineable_info(self, asset: str) -> Optional[dict]:
+        assert isinstance(asset, str)
+        return await self._v2_request('blockchain.asset.mineable.get_info', [asset])
+
+    async def get_vote_info(self, asset: str) -> Optional[dict]:
+        assert isinstance(asset, str)
+        return await self._v2_request('blockchain.asset.vote.get_info', [asset])
+
+    async def get_assetauth_address(self, nrequired: int, owner_assets: list) -> dict:
+        return await self._v2_request('blockchain.assetauth.address', [nrequired, owner_assets])
 
     async def get_tags_for_qualifier(self, asset: str, *, include_mempool=True) -> dict:
         assert isinstance(asset, str)

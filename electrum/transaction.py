@@ -664,6 +664,8 @@ SCRIPTPUBKEY_TEMPLATE_P2PKH = [opcodes.OP_DUP, opcodes.OP_HASH160,
                                OPPushDataGeneric(lambda x: x == 20),
                                opcodes.OP_EQUALVERIFY, opcodes.OP_CHECKSIG]
 SCRIPTPUBKEY_TEMPLATE_P2SH = [opcodes.OP_HASH160, OPPushDataGeneric(lambda x: x == 20), opcodes.OP_EQUAL]
+SCRIPTPUBKEY_TEMPLATE_P2AH = [opcodes.OP_DUP, opcodes.OP_HASH160, OPPushDataGeneric(lambda x: x == 20),
+                             opcodes.OP_EQUAL, opcodes.OP_NIP]
 SCRIPTPUBKEY_TEMPLATE_WITNESS_V0 = [opcodes.OP_0, OPPushDataGeneric(lambda x: x in (20, 32))]
 SCRIPTPUBKEY_TEMPLATE_P2WPKH = [opcodes.OP_0, OPPushDataGeneric(lambda x: x == 20)]
 SCRIPTPUBKEY_TEMPLATE_P2WSH = [opcodes.OP_0, OPPushDataGeneric(lambda x: x == 32)]
@@ -753,6 +755,14 @@ def get_address_from_output_script(_bytes: bytes, *, net=None) -> Optional[str]:
     # p2sh
     if match_script_against_template(decoded, SCRIPTPUBKEY_TEMPLATE_P2SH):
         return hash160_to_p2sh(decoded[1][1], net=net)
+
+    # token-controlled address (assets_v2 P2AH)
+    if match_script_against_template(decoded, SCRIPTPUBKEY_TEMPLATE_P2AH):
+        from .bitcoin import hash160_to_p2ah
+        try:
+            return hash160_to_p2ah(decoded[2][1], net=net)
+        except bitcoin.BitcoinException:
+            return None
 
     # segwit address (version 0)
     if match_script_against_template(decoded, SCRIPTPUBKEY_TEMPLATE_WITNESS_V0):
@@ -1371,6 +1381,13 @@ def tx_from_any(raw: Union[str, bytes], *,
     except Exception as e:
         raise SerializationError(f"Failed to recognise tx encoding, or to parse transaction. "
                                  f"raw: {raw[:30]}...") from e
+
+
+# Proprietary PSBT fields shared by the Ravencoin and Evrmore nodes (docs/proposals/psbt.md of
+# feat/psbt): type 0xFC, identifier "ASSETS". Global subtype 0 is the genesis hash of the chain in
+# block header byte order; output subtype 0 is the P2AH preimage of a token-controlled output.
+PSBT_ASSETS_CHAIN_KEY = bytes.fromhex('fc0641535345545300')
+PSBT_ASSETS_P2AH_PREIMAGE_KEY = PSBT_ASSETS_CHAIN_KEY  # same bytes, in an output map
 
 
 class PSBTGlobalType(IntEnum):
@@ -2066,6 +2083,11 @@ class PartialTransaction(Transaction):
 
             if fd.read(1) != b'':
                 raise SerializationError("extra junk at the end of PSBT")
+
+        chain = tx._unknown.get(PSBT_ASSETS_CHAIN_KEY)
+        if chain is not None and chain != constants.net.rev_genesis_bytes():
+            # A missing field is fine (standard tools don't write it); another chain's is not.
+            raise SerializationError('this PSBT is for another chain or network')
 
         for txin in tx.inputs():
             txin.validate_data()

@@ -55,6 +55,7 @@ from .i18n import _
 from .bip32 import BIP32Node, convert_bip32_intpath_to_strpath, convert_bip32_strpath_to_intpath
 from .crypto import sha256
 from . import util
+from . import constants
 from .util import (NotEnoughFunds, UserCancelled, profiler, OldTaskGroup, ignore_exceptions,
                    format_satoshis, format_fee_satoshis, NoDynamicFeeEstimates, NoQualifiedAddress,
                    WalletFileException, BitcoinException,
@@ -64,7 +65,7 @@ from .simple_config import SimpleConfig, FEE_RATIO_HIGH_WARNING, FEERATE_WARNING
 from .bitcoin import COIN, TYPE_ADDRESS, opcodes
 from .bitcoin import DummyAddress, DummyAddressUsedInTxException
 from .bitcoin import (is_address, address_to_script, is_minikey, relayfee, dust_threshold, b58_address_to_hash160, is_b58_address)
-from .asset import (get_asset_info_from_script, parse_verifier_string, generate_transfer_script_from_base, MAX_ASSET_DIVISIONS, 
+from .asset import (toll_requirements, base_script_of, get_asset_info_from_script, parse_verifier_string, generate_transfer_script_from_base, MAX_ASSET_DIVISIONS, 
                     TransferAssetVoutInformation, AssetMemo)
 from .crypto import sha256d
 from . import keystore
@@ -75,7 +76,7 @@ from .storage import StorageEncryptionVersion, WalletStorage
 from .wallet_db import WalletDB
 from .ipfs_db import IPFSDB
 from . import transaction, bitcoin, coinchooser, paymentrequest, ecc, bip32
-from .transaction import (Transaction, TxInput, UnknownTxinType, TxOutput,
+from .transaction import (PSBT_ASSETS_CHAIN_KEY, Transaction, TxInput, UnknownTxinType, TxOutput,
                           PartialTransaction, PartialTxInput, PartialTxOutput, TxOutpoint, script_GetOp)
 from .plugin import run_hook
 from .address_synchronizer import (AddressSynchronizer, TX_HEIGHT_LOCAL, METADATA_VERIFIED, METADATA_UNCONFIRMED, METADATA_UNVERIFIED,
@@ -2040,14 +2041,46 @@ class Abstract_Wallet(ABC, Logger, EventListener):
                     except NoQualifiedAddress:
                         maybe_bad_restricted_assets.add(input.asset)
 
-            tx = coin_chooser.make_tx(
-                coins=coins,
-                inputs=txi + fixed_inputs,
-                outputs=list(outputs) + txo,
-                change_addrs=change_addrs,
-                restricted_change_address=restricted_change_addresses,
-                fee_estimator_vb=fee_estimator,
-                dust_threshold=self.dust_threshold())
+            # Tolls (assets_v2 A.4): change of a tolled asset goes back to a script the asset
+            # came from, which is toll-free up to what that script brought in; recipients pay
+            # the toll in coins to the holder. Recomputed on the chosen inputs until it is met.
+            toll_terms = self._toll_terms_for(outputs + txo)
+            toll_outputs = {}
+            if toll_terms:
+                for asset in toll_terms:
+                    if asset in restricted_change_addresses:
+                        continue
+                    asset_coins = [c for c in itertools.chain(coins, txi, fixed_inputs) if c.asset == asset]
+                    if asset_coins:
+                        restricted_change_addresses[asset] = max(
+                            asset_coins, key=lambda c: c.value_sats(asset_aware=True)).address
+                toll_outputs = toll_requirements(
+                    [], [(o.asset, base_script_of(o.scriptpubkey), o.asset_aware_value())
+                         for o in outputs + txo if o.asset], toll_terms, self._global_burn_script())
+            for _attempt in range(4):
+                extra = [PartialTxOutput(scriptpubkey=h, value=v) for h, v in toll_outputs.items()]
+                tx = coin_chooser.make_tx(
+                    coins=coins,
+                    inputs=txi + fixed_inputs,
+                    outputs=list(outputs) + txo + extra,
+                    change_addrs=change_addrs,
+                    restricted_change_address=restricted_change_addresses,
+                    fee_estimator_vb=fee_estimator,
+                    dust_threshold=self.dust_threshold())
+                if not toll_terms:
+                    break
+                needed = toll_requirements(
+                    [(i.asset, base_script_of(i.scriptpubkey) if i.scriptpubkey else None,
+                      i.value_sats(asset_aware=True)) for i in tx.inputs()],
+                    [(o.asset, base_script_of(o.scriptpubkey), o.asset_aware_value())
+                     for o in tx.outputs() if o.asset],
+                    toll_terms, self._global_burn_script())
+                short = {h: v for h, v in needed.items() if toll_outputs.get(h, 0) < v}
+                if not short:
+                    break
+                toll_outputs.update(short)
+            else:
+                raise Exception(_('Could not meet the toll of this transfer; please try again.'))
 
             if maybe_bad_restricted_assets:
                 old_output_value = defaultdict(int)
@@ -2102,8 +2135,26 @@ class Abstract_Wallet(ABC, Logger, EventListener):
         tx.rbf_merge_txid = rbf_merge_txid
         tx.set_rbf(rbf)
         tx.add_info_from_wallet(self)
+        # Mark the chain, so a node or wallet of the other chain refuses the PSBT.
+        tx._unknown.setdefault(PSBT_ASSETS_CHAIN_KEY, constants.net.rev_genesis_bytes())
         run_hook('make_unsigned_transaction', self, tx)
         return tx
+
+    def _toll_terms_for(self, outputs) -> Dict[str, Tuple[int, bytes]]:
+        '''{asset: (toll_amount, holder script)} for the tolled assets among the outputs.'''
+        terms = {}
+        for o in outputs:
+            asset = o.asset
+            if not asset or asset in terms:
+                continue
+            toll = (self.adb.get_asset_v2(asset) or {}).get('toll')
+            if toll and toll.get('toll_amount'):
+                terms[asset] = (toll['toll_amount'], bytes.fromhex(toll['toll_holder_script']))
+        return terms
+
+    def _global_burn_script(self) -> Optional[bytes]:
+        addr = constants.net.BURN_ADDRESSES.GlobalBurnAddress
+        return bytes.fromhex(bitcoin.address_to_script(addr)) if addr else None
 
     def mktx(self, *,
              outputs: List[PartialTxOutput],

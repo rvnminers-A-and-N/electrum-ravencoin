@@ -99,6 +99,7 @@ class AddressSynchronizer(Logger, EventListener):
         self.threadlocal_cache = threading.local()
 
         self.unverified_asset_metadata = {}  # type: Dict[str, Tuple[StrictAssetMetadata, Tuple[TxOutpoint, int], Optional[Tuple[TxOutpoint, int]], Optional[Tuple[TxOutpoint, int]]]]
+        self._asset_v2 = {}  # type: Dict[str, dict]
         self.unconfirmed_asset_metadata = {}  # type: Dict[str, Tuple[StrictAssetMetadata, Tuple[TxOutpoint, int], Optional[Tuple[TxOutpoint, int]], Optional[Tuple[TxOutpoint, int]]]]
 
         self.unverified_tags_for_qualifier = defaultdict(dict)
@@ -746,6 +747,18 @@ class AddressSynchronizer(Logger, EventListener):
                     self.unverified_tx[tx_hash] = tx_height
                 else:
                     self.unconfirmed_tx[tx_hash] = tx_height
+
+    def set_asset_v2(self, asset: str, v2: Optional[dict]):
+        '''The "v2" object of the last get_meta reply (protocol 1.13); not verified, not stored.'''
+        with self.lock:
+            if v2:
+                self._asset_v2[asset] = v2
+            else:
+                self._asset_v2.pop(asset, None)
+
+    def get_asset_v2(self, asset: str) -> Optional[dict]:
+        with self.lock:
+            return self._asset_v2.get(asset)
 
     def add_unverified_or_unconfirmed_asset_metadata(self, asset, d):
         metadata = StrictAssetMetadata(

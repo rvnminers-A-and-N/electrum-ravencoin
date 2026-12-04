@@ -1,7 +1,11 @@
 ELECTRUM_VERSION = "1.2.5"  # version of the client package
 APK_VERSION = "4.4.6.0"  # read by buildozer.spec
 
-PROTOCOL_VERSION = "1.11"  # protocol version requested
+PROTOCOL_VERSION = "1.11"  # lowest protocol version accepted
+# Highest version asked for. 1.13 serves assets_v2 (v2 asset records, tags of P2SH and
+# token-controlled holders, mineable / vote / vault info); a 1.11 server still works.
+PROTOCOL_VERSION_MAX = "1.13"
+PROTOCOL_VERSION_ASSETS_V2 = "1.13"
 
 # The hash of the mnemonic seed must begin with this
 SEED_PREFIX = "01"  # Standard wallet

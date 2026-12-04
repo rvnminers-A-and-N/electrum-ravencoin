@@ -29,7 +29,7 @@ import aiorpcx
 
 from .util import TxMinedInfo, NetworkJobOnDefaultServer
 from .crypto import sha256d
-from .asset import (get_asset_info_from_script, StrictAssetMetadata, AssetException, MetadataAssetVoutInformation, OwnerAssetVoutInformation,
+from .asset import (registration_for_script, get_asset_info_from_script, StrictAssetMetadata, AssetException, MetadataAssetVoutInformation, OwnerAssetVoutInformation,
                     AssetVoutType)
 from .bitcoin import hash_decode, hash_encode, base_decode
 from .transaction import Transaction, TxOutpoint
@@ -506,7 +506,21 @@ class SPV(NetworkJobOnDefaultServer):
                     self._requests_answered += 1
 
             asset_info = get_asset_info_from_script(tx.outputs()[source_idx].scriptpubkey)
-            if not isinstance(asset_info, MetadataAssetVoutInformation):
+            registration = registration_for_script(tx.outputs()[source_idx].scriptpubkey)
+            if registration is not None:
+                # assets_v2 deployments: a mineable asset, vote token or vault asset is created
+                # by an OP_RETURN registration; its record starts with these units, nothing
+                # reissuable, and the registration's hash if it has the legacy form.
+                field = registration['field']
+                if registration['name'] != asset:
+                    raise AssetException('Not our asset!(5)')
+                if registration['units'] != metadata.divisions and not divisions_source:
+                    raise AssetException('Bad divisions! (5)')
+                if metadata.reissuable:
+                    raise AssetException('Bad reissuable (5)')
+                if (field if len(field) == 34 else None) != metadata.associated_data and not associated_data_source:
+                    raise AssetException('Bad associated data! (5)')
+            elif not isinstance(asset_info, MetadataAssetVoutInformation):
                 if not isinstance(asset_info, OwnerAssetVoutInformation):
                     raise AssetException('No metadata at this outpoint!(3)')
                 if asset_info.asset != asset:
@@ -575,8 +589,9 @@ class SPV(NetworkJobOnDefaultServer):
             asset_info = get_asset_info_from_script(tx.outputs()[idx].scriptpubkey)
             if (_type := asset_info.get_type()) != AssetVoutType.NULL:
                 raise AssetException(f'bad asset type: {_type}')
-            if h160 != asset_info.h160:
-                raise AssetException(f'h160 mismatch: {h160} vs {asset_info.h160}')
+            # A tag of a P2SH or token-controlled holder is keyed type || hash160 (protocol 1.13).
+            if h160 != asset_info.holder_key:
+                raise AssetException(f'h160 mismatch: {h160} vs {asset_info.holder_key}')
             if asset != asset_info.asset:
                 raise AssetException(f'asset mismatch: {asset} vs {asset_info.asset}')
             if d['flag'] != asset_info.flag:
@@ -618,8 +633,9 @@ class SPV(NetworkJobOnDefaultServer):
             asset_info = get_asset_info_from_script(tx.outputs()[idx].scriptpubkey)
             if (_type := asset_info.get_type()) != AssetVoutType.NULL:
                 raise AssetException(f'bad asset type: {_type}')
-            if h160 != asset_info.h160:
-                raise AssetException(f'h160 mismatch: {h160} vs {asset_info.h160}')
+            # A tag of a P2SH or token-controlled holder is keyed type || hash160 (protocol 1.13).
+            if h160 != asset_info.holder_key:
+                raise AssetException(f'h160 mismatch: {h160} vs {asset_info.holder_key}')
             if asset != asset_info.asset:
                 raise AssetException(f'asset mismatch: {asset} vs {asset_info.asset}')
             if d['flag'] != asset_info.flag:

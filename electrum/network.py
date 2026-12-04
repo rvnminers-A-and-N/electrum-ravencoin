@@ -1182,6 +1182,37 @@ class Network(Logger, NetworkRetryManager[ServerAddr]):
 
     @best_effort_reliable
     @catch_server_exceptions
+    async def get_tags_for_address(self, address: str) -> Dict:
+        if self.interface is None:
+            raise RequestTimedOut()
+        return await self.interface.get_tags_for_address(address)
+
+    @best_effort_reliable
+    @catch_server_exceptions
+    async def get_mineable_info(self, asset: str) -> Optional[Dict]:
+        if self.interface is None:
+            raise RequestTimedOut()
+        return await self.interface.get_mineable_info(asset)
+
+    @best_effort_reliable
+    @catch_server_exceptions
+    async def get_vote_info(self, asset: str) -> Optional[Dict]:
+        if self.interface is None:
+            raise RequestTimedOut()
+        return await self.interface.get_vote_info(asset)
+
+    @best_effort_reliable
+    @catch_server_exceptions
+    async def get_assetauth_address(self, nrequired: int, owner_assets: list) -> Dict:
+        if self.interface is None:
+            raise RequestTimedOut()
+        return await self.interface.get_assetauth_address(nrequired, owner_assets)
+
+    def supports_assets_v2(self) -> bool:
+        return bool(self.interface) and self.interface.supports_assets_v2()
+
+    @best_effort_reliable
+    @catch_server_exceptions
     async def get_verifier_string_for_restricted_asset(self, asset: str) -> Dict:
         if self.interface is None:
             raise RequestTimedOut

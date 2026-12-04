@@ -4,7 +4,8 @@ import re
 import hashlib
 
 from enum import Enum, auto
-from typing import Optional, Sequence, Mapping, Union, TYPE_CHECKING
+from decimal import Decimal
+from typing import Optional, Sequence, Mapping, Union, TYPE_CHECKING, List, Tuple
 
 from . import constants
 from .bitcoin import address_to_script, construct_script, int_to_hex, opcodes, COIN, base_decode, base_encode, _op_push, TOTAL_COIN_SUPPLY_LIMIT_IN_BTC
@@ -36,6 +37,9 @@ RVN_ASSET_TYPE_TRANSFER = b't'
 RVN_ASSET_TYPE_TRANSFER_INT = RVN_ASSET_TYPE_TRANSFER[0]
 RVN_ASSET_TYPE_REISSUE = b'r'
 RVN_ASSET_TYPE_REISSUE_INT = RVN_ASSET_TYPE_REISSUE[0]
+# assets_v2: issue (version 2 / 3 with toll) and update (reissue, metadata, remint).
+RVN_ASSET_TYPE_ISSUE_V2 = b'Q'
+RVN_ASSET_TYPE_UPDATE_V2 = b'R'
 
 ASSET_OWNER_IDENTIFIER = '!'
 
@@ -201,6 +205,19 @@ def get_error_for_asset_typed(asset: str, asset_type: AssetType) -> Optional[str
 
 def get_error_for_asset_name(asset: str) -> Optional[str]:
     if len(asset) > 40: return _('Asset is too long')
+
+    # Names of the deployments built on assets_v2: mineable &NAME (G-5), vault ^NAME (VN-1 of the
+    # vault spec) and vote tokens BASE^PART (VN-1 of the vote token spec).
+    if asset[:1] == '&' or (asset[:1] == '^' and '^' not in asset[1:]):
+        base = asset[1:]
+        if not base or base[:1] in '$#' or base[-1:] == '!' or any(c in base for c in '#~^$&'):
+            return _('Bad mineable or vault asset name')
+        return get_error_for_asset_typed(base, AssetType.SUB if _isAssetNameASubAsset(base) else AssetType.ROOT)
+    if '^' in asset:
+        base, _sep, part = asset.partition('^')
+        if len(asset) > MAX_NAME_LENGTH or not part or not re.fullmatch(r'[A-Z0-9._]+', part):
+            return _('Bad vote token name')
+        return get_error_for_asset_typed(base, AssetType.SUB if _isAssetNameASubAsset(base) else AssetType.ROOT)
 
     if re.match(_UNIQUE_INDICATOR, asset): return get_error_for_asset_typed(asset, AssetType.UNIQUE)
     elif re.match(_MSG_CHANNEL_INDICATOR, asset): return get_error_for_asset_typed(asset, AssetType.MSG_CHANNEL)
@@ -425,6 +442,15 @@ class NullTagAssetVoutInformation(TagAssetVoutInformation):
         self.h160 = h160
         self.flag = flag
 
+    @property
+    def holder_key(self) -> str:
+        '''The key the server lists this holder under.'''
+        return self.h160
+
+    def holder_address(self) -> Optional[str]:
+        from .bitcoin import hash160_to_b58_address
+        return hash160_to_b58_address(bytes.fromhex(self.h160), constants.net.ADDRTYPE_P2PKH)
+
 class VerifierTagAssetVoutInformation(TagAssetVoutInformation):
     def __init__(self, verifier_string: str):
         BaseAssetVoutInformation.__init__(self, AssetVoutType.VERIFIER, True)
@@ -435,6 +461,43 @@ class FreezeTagAssetVoutInformation(TagAssetVoutInformation):
         BaseAssetVoutInformation.__init__(self, AssetVoutType.FREEZE, True)
         self.asset = asset
         self.flag = flag
+
+class V2MetadataAssetVoutInformation(MetadataAssetVoutInformation):
+    '''A Q (issue) or R (update) output of assets_v2.
+
+    The legacy fields are filled as the server's version 1 view fills them: associated_data
+    is the metadata hash when it has the 34-byte legacy form (CIDv0 or txid), else None.
+    '''
+    def __init__(self, type_: AssetVoutType, well_formed, info: dict):
+        metadata = info['metadata']
+        MetadataAssetVoutInformation.__init__(
+            self, type_, well_formed, info['name'].decode('ascii'), info['amount'], info['units'],
+            info['reissuable'], metadata if len(metadata) == 34 else None)
+        self.v2 = info
+        self.update_op = info.get('op')  # None for Q
+
+    def is_transferable(self):
+        # A metadata-only R has amount 0 and never enters the UTXO set (F-6).
+        return super().is_transferable() and self.amount > 0
+
+
+class TypedNullTagAssetVoutInformation(NullTagAssetVoutInformation):
+    '''A tag or freeze of a P2SH (2) or token-controlled (3) holder: c0 15 <type> <20> ...'''
+    def __init__(self, asset: str, holder_type: int, h160: str, flag: bool):
+        NullTagAssetVoutInformation.__init__(self, asset, h160, flag)
+        self.holder_type = holder_type
+
+    @property
+    def holder_key(self) -> str:
+        return f'{self.holder_type:02x}{self.h160}'
+
+    def holder_address(self) -> Optional[str]:
+        from .bitcoin import hash160_to_b58_address
+        verbyte = {2: constants.net.ADDRTYPE_P2SH, 3: constants.net.ADDRTYPE_P2AH}.get(self.holder_type)
+        if verbyte is None:
+            return None
+        return hash160_to_b58_address(bytes.fromhex(self.h160), verbyte)
+
 
 def get_asset_info_from_script(script: bytes) -> BaseAssetVoutInformation:
     try:
@@ -460,6 +523,12 @@ def get_asset_info_from_script(script: bytes) -> BaseAssetVoutInformation:
                             verifier_string = next(script_GetOp(internal_data))[1]
                             return VerifierTagAssetVoutInformation(verifier_string.decode())
                     else:
+                        from . import assets_v2
+                        typed = assets_v2.parse_typed_null(bytes(script))
+                        if typed is not None:
+                            holder_type, h160, name, flag = typed
+                            return TypedNullTagAssetVoutInformation(
+                                name.decode('ascii'), holder_type, h160.hex(), bool(flag))
                         reader = ByteReader(asset_portion)
                         first_byte = reader.read_byte_as_int()
                         if first_byte != 0x14: continue
@@ -493,6 +562,20 @@ def get_asset_info_from_script(script: bytes) -> BaseAssetVoutInformation:
                         asset_vout_type = AssetVoutType.TRANSFER
                     elif vout_type == RVN_ASSET_TYPE_REISSUE:
                         asset_vout_type = AssetVoutType.REISSUE
+                    elif vout_type in (RVN_ASSET_TYPE_ISSUE_V2, RVN_ASSET_TYPE_UPDATE_V2):
+                        from . import assets_v2
+                        if not well_formed:
+                            break
+                        pushed = decoded[i + 1][1]
+                        start = pushed.find(constants.net.ASSET_PREFIX) + len(constants.net.ASSET_PREFIX) + 1
+                        try:
+                            if vout_type == RVN_ASSET_TYPE_ISSUE_V2:
+                                return V2MetadataAssetVoutInformation(
+                                    AssetVoutType.CREATE, True, assets_v2.parse_issue(pushed[start:]))
+                            return V2MetadataAssetVoutInformation(
+                                AssetVoutType.REISSUE, True, assets_v2.parse_update(pushed[start:]))
+                        except assets_v2.AssetV2Error:
+                            break
                     else: break
 
                     asset_length = reader.read_byte_as_int()
@@ -539,3 +622,145 @@ def compress_verifier_string(verifier: str) -> str:
 
 def parse_verifier_string(verifier: str) -> AbstractBooleanASTNode:
     return parse_boolean_equation(compress_verifier_string(verifier))
+
+
+def format_v2_details(v2: Optional[dict], format_amount=None) -> List[Tuple[str, str]]:
+    '''(label, text) rows of the "v2" object of blockchain.asset.get_meta (protocol 1.13).
+
+    Pure function, used by the GUI and the command line; amounts go through format_amount
+    (satoshi int -> str) when given.
+    '''
+    if not v2:
+        return []
+    fa = format_amount or (lambda sats: str(Decimal(sats) / COIN))
+    kinds = {'asset': 'Asset', 'mineable': 'Mineable asset', 'vote_token': 'Vote token', 'vault': 'Vault asset'}
+    rows = [
+        ('Record version', f"{v2.get('version')} (issued as version {v2.get('issue_version')})"),
+        ('Kind', kinds.get(v2.get('kind'), str(v2.get('kind')))),
+        ('Metadata mutable', 'yes' if v2.get('metadata_mutable') else 'no'),
+        ('Remintable', 'yes' if v2.get('remintable') else 'no'),
+    ]
+    for key, label in (('metadata_hash', 'Metadata hash'), ('permanent_hash', 'Permanent hash')):
+        h = v2.get(key)
+        if h:
+            rows.append((label, f"{h.get('text')} ({h.get('kind')})"))
+    if v2.get('burned_total'):
+        rows.append(('Burned to the burn-mint address', fa(v2['burned_total'])))
+        rows.append(('Currently burned', fa(v2.get('currently_burned', 0))))
+        rows.append(('Reminted', fa(v2.get('reminted_total', 0))))
+    if 'circulating' in v2:
+        rows.append(('Circulating', fa(v2['circulating'])))
+    toll = v2.get('toll')
+    if toll:
+        rows.append(('Toll per unit transferred', f"{fa(toll.get('toll_amount', 0))} to "
+                                                  f"{toll.get('toll_holder_address') or toll.get('toll_holder_script')}"))
+        rows.append(('Toll changeable', f"amount {'yes' if toll.get('toll_amount_mutable') else 'no'}, "
+                                        f"holder {'yes' if toll.get('toll_holder_mutable') else 'no'}"))
+    m = v2.get('mineable')
+    if m:
+        rows.append(('Mined so far', f"{fa(m.get('minted', 0))} of {fa(m.get('total', 0))}"))
+        rows.append(('Per payout', f"{fa(m.get('per_block', 0))} every {m.get('interval')} block(s)"))
+        rows.append(('Payouts', f"{m.get('payouts_claimed')} claimed, {m.get('payouts_matured')} matured, "
+                                f"{m.get('backlog')} in backlog"))
+        rows.append(('Next payout height', str(m.get('next_payout_height'))))
+        rows.append(('Fund share to', f"{fa(m.get('fund_amount', 0))} per payout to {m.get('fund_token')} holders"))
+    vote = v2.get('vote')
+    if vote:
+        rows.append(('Vote on', str(vote.get('source'))))
+        rows.append(('Options', str(vote.get('options'))))
+        rows.append(('Voting heights', f"{vote.get('snapshot_height')} to {vote.get('end_height')}"))
+        rows.append(('Quorum / threshold', f"{vote.get('quorum')} / {vote.get('threshold')}"))
+        for i, a in enumerate(vote.get('tally_addresses') or []):
+            rows.append((f'Tally address {i}', a))
+    vault = v2.get('vault')
+    if vault:
+        for k, val in sorted(vault.items()):
+            rows.append((f'Vault {k}', str(val)))
+    return rows
+
+
+def toll_outputs_for_transfer(v2: Optional[dict], amount_sats: int) -> Optional[Tuple[str, int]]:
+    '''(holder address, coin amount) a transfer of amount_sats units must pay, or None.
+
+    Mirrors CalculateToll (T-5): floor(units * toll_amount / COIN), at least MIN_TOLL and at most
+    MAX_TOLL, paid in coins to the toll holder in the same transaction.
+    '''
+    toll = (v2 or {}).get('toll')
+    if not toll or not toll.get('toll_amount'):
+        return None
+    from .assets_v2 import calculate_toll
+    due = calculate_toll(amount_sats, toll['toll_amount'])
+    if due <= 0:
+        return None
+    if not toll.get('toll_holder_address'):
+        raise AssetException('the toll holder has no address form')
+    return toll['toll_holder_address'], due
+
+
+def toll_requirements(inputs: Sequence[Tuple[Optional[str], Optional[bytes], int]],
+                      outputs: Sequence[Tuple[Optional[str], Optional[bytes], int]],
+                      terms: Mapping[str, Tuple[int, bytes]],
+                      global_burn_script: Optional[bytes]) -> dict:
+    '''What a transaction owes the toll holders (assets_v2 spec A.4, T-4).
+
+    inputs and outputs are (asset name or None, base script or None, amount) in transaction
+    order; only transfer outputs should be passed as outputs. terms maps an asset name to
+    (toll_amount, holder script). Returns {holder script: coins required}.
+    '''
+    from .assets_v2 import calculate_toll
+    credit = {}
+    for asset, base, amount in inputs:
+        if asset and base is not None:
+            credit[(asset, base)] = credit.get((asset, base), 0) + amount
+    required = {}
+    for asset, base, amount in outputs:
+        if not asset or asset.endswith(ASSET_OWNER_IDENTIFIER):
+            continue
+        if global_burn_script is not None and base == global_burn_script:
+            continue
+        t = terms.get(asset)
+        if not t or not t[0]:
+            continue
+        c = min(amount, credit.get((asset, base), 0))
+        if c:
+            credit[(asset, base)] -= c
+        tollable = amount - c
+        if tollable > 0:
+            required[t[1]] = required.get(t[1], 0) + calculate_toll(tollable, t[0])
+    return required
+
+
+def base_script_of(scriptpubkey: bytes) -> Optional[bytes]:
+    '''The K, S or A base in front of an asset envelope (or the whole plain script).'''
+    from .assets_v2 import base_of, base_len
+    holder = base_of(bytes(scriptpubkey))
+    if holder is None:
+        return None
+    return bytes(scriptpubkey[:base_len(holder)])
+
+
+def registration_for_script(scriptpubkey: bytes) -> Optional[dict]:
+    '''The registration an OP_RETURN output makes (assets_v2 deployments), or None.
+
+    {'name': str, 'units': int, 'field': bytes (metadata/document hash or b''), 'kind': str}
+    for a mineable registration (MNBL), a vote token registration (VTKN) or the mint of a vault
+    asset (VLT op 1). These records have no asset output; wallets verify their source here.
+    '''
+    from . import assets_v2 as av2
+    payload = av2.op_return_payload(bytes(scriptpubkey))
+    if not payload:
+        return None
+    try:
+        if payload[:4] == av2.MAGIC_MINEABLE:
+            r = av2.parse_mineable(payload)
+            return {'name': r['name'].decode('ascii'), 'units': r['units'], 'field': r['hash'] or b'', 'kind': 'mineable'}
+        if payload[:4] == av2.MAGIC_VOTE:
+            r = av2.parse_vote_registration(payload)
+            return {'name': r['name'].decode('ascii'), 'units': r['units'], 'field': r['document'] or b'', 'kind': 'vote_token'}
+        if payload[:3] == av2.MAGIC_VAULT:
+            r = av2.parse_vault(payload)
+            if r['op'] == 1:
+                return {'name': r['name'].decode('ascii'), 'units': r['units'], 'field': r['metadata'] or b'', 'kind': 'vault'}
+    except (av2.AssetV2Error, UnicodeDecodeError):
+        return None
+    return None

@@ -312,7 +312,7 @@ class TxInOutWidget(QWidget):
                                     cursor.insertText(_('\tExpiry: {}').format(timestamp_str), tcf_ext)
                             elif asset_vout_type == AssetVoutType.NULL:
                                 cursor.insertBlock()
-                                tag_addr_str = hash160_to_b58_address(bytes.fromhex(asset_info.h160), constants.net.ADDRTYPE_P2PKH)
+                                tag_addr_str = asset_info.holder_address()
                                 tag_str = ('BLACKLISTED' if asset_info.flag else 'DE-BLACKLISTED') if asset_info.asset[0] == '$' else ('QUALIFIED' if asset_info.flag else 'DE-QUALIFIED')
                                 cursor.insertText(f'\t{asset_info.asset}', tcf_ext)
                                 cursor.insertText(f'\t{tag_addr_str}', tcf_ext)

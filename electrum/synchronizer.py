@@ -773,6 +773,7 @@ class Synchronizer(SynchronizerBase):
             result = await self.interface.get_asset_metadata(asset)
         self._requests_answered += 1
         self.logger.info(f'receiving metadata {asset}: {result}')
+        self.adb.set_asset_v2(asset, (result or {}).get('v2'))
         if asset_status(result) != status:
             self.logger.info(f"error: asset status mismatch: {asset}. we'll wait a bit for status update.")
             # The server is supposed to send a new status notification, which will trigger a new

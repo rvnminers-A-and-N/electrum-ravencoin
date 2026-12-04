@@ -42,7 +42,8 @@ import os
 
 from .import util, ecc
 from .util import (bfh, format_satoshis, json_decode, json_normalize,
-                   is_hash256_str, is_hex_str, to_bytes, parse_max_spend, to_decimal)
+                   is_hash256_str, is_hex_str, to_bytes, parse_max_spend, to_decimal,
+                   UserFacingException)
 from . import bitcoin
 from .bitcoin import is_address,  hash_160, COIN
 from .bip32 import BIP32Node
@@ -564,6 +565,46 @@ class Commands:
             out["lightning"] = str(to_decimal(l)/COIN)
         return out
 
+    @command('w')
+    async def getassetbalance(self, wallet: Abstract_Wallet = None):
+        """Balance of every asset in the wallet (confirmed, unconfirmed, unmatured), in units."""
+        out = {}
+        for asset, (c, u, x) in wallet.get_balance(asset_aware=True).items():
+            if not asset:
+                continue
+            out[asset] = {'confirmed': str(to_decimal(c) / COIN)}
+            if u:
+                out[asset]['unconfirmed'] = str(to_decimal(u) / COIN)
+            if x:
+                out[asset]['unmatured'] = str(to_decimal(x) / COIN)
+        return out
+
+    @command('n')
+    async def getassetmeta(self, asset):
+        """Asset record as the server serves it; with a protocol 1.13 server it carries a
+        "v2" object (flags, hashes, burn counters, toll, mineable / vote / vault terms).
+        Note: this is a walletless server query, not verified.
+        """
+        return await self.network.get_asset_metadata(asset)
+
+    @command('n')
+    async def gettagsforaddress(self, address):
+        """Qualifier tags and freezes of a key-hash, P2SH or token-controlled address
+        (protocol 1.13 server). Note: this is a walletless server query, not verified.
+        """
+        return await self.network.get_tags_for_address(address)
+
+    @command('n')
+    async def getmineableinfo(self, asset):
+        """Payout schedule of a mineable asset (&NAME), protocol 1.13 server."""
+        return await self.network.get_mineable_info(asset)
+
+    @command('n')
+    async def getassetauthaddress(self, num, assets):
+        """Token-controlled address that num of the owner tokens in assets (comma separated)
+        control, computed by a protocol 1.13 server."""
+        return await self.network.get_assetauth_address(int(num), assets.split(','))
+
     @command('n')
     async def getaddressbalance(self, address):
         """Return the balance of any address. Note: This is a walletless
@@ -717,8 +758,10 @@ class Commands:
 
     @command('wp')
     async def payto(self, destination, amount, fee=None, feerate=None, from_addr=None, from_coins=None, change_addr=None,
-                    nocheck=False, unsigned=False, rbf=True, password=None, locktime=None, addtransaction=False, wallet: Abstract_Wallet = None):
-        """Create a transaction. """
+                    nocheck=False, unsigned=False, rbf=True, password=None, locktime=None, addtransaction=False,
+                    asset=None, wallet: Abstract_Wallet = None):
+        """Create a transaction. With --asset, amount is in units of that asset (a toll the
+        asset carries is added as coin outputs to its holder). """
         self.nocheck = nocheck
         tx_fee = satoshis(fee)
         domain_addr = from_addr.split(',') if from_addr else None
@@ -726,7 +769,12 @@ class Commands:
         change_addr = self._resolver(change_addr, wallet)
         domain_addr = None if domain_addr is None else map(self._resolver, domain_addr, repeat(wallet))
         amount_sat = satoshis_or_max(amount)
-        outputs = [PartialTxOutput.from_address_and_value(destination, amount_sat)]
+        if asset:
+            if parse_max_spend(amount_sat):
+                raise UserFacingException('use an amount, not max, for an asset')
+            outputs = [PartialTxOutput.from_address_and_value(destination, amount_sat, asset=asset)]
+        else:
+            outputs = [PartialTxOutput.from_address_and_value(destination, amount_sat)]
         tx = wallet.create_transaction(
             outputs,
             fee=tx_fee,
@@ -1422,6 +1470,9 @@ param_descriptions = {
     'redeem_script': 'redeem script (hexadecimal)',
     'lightning_amount': "Amount sent or received in a submarine swap. Set it to 'dryrun' to receive a value",
     'onchain_amount': "Amount sent or received in a submarine swap. Set it to 'dryrun' to receive a value",
+    'asset': 'Asset name',
+    'num': 'Number of signatures (owner tokens) required',
+    'assets': 'Comma separated owner token names',
 }
 
 command_options = {
@@ -1476,7 +1527,7 @@ command_options = {
     'from_amount': (None, "Amount to convert (default: 1)"),
     'from_ccy':    (None, "Currency to convert from"),
     'to_ccy':      (None, "Currency to convert to"),
-    'asset':       (None, "The asset for the transaction")
+    'asset':       (None, "The asset for the transaction"),
 }
 
 

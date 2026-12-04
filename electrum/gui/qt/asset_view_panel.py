@@ -17,7 +17,10 @@ from PyQt5.QtWidgets import (
     QTabWidget,
 )
 
-from electrum.asset import StrictAssetMetadata
+import asyncio
+import html
+
+from electrum.asset import StrictAssetMetadata, format_v2_details
 from electrum.i18n import _
 from electrum.util import format_satoshis_plain, profiler, SearchableListGrouping
 from electrum.address_synchronizer import METADATA_UNCONFIRMED, METADATA_UNVERIFIED
@@ -196,6 +199,9 @@ class AssetList(MyTreeView):
 
 
 class MetadataInfo(QWidget):
+    # (asset, the "v2" object of blockchain.asset.get_meta or None), from the network thread
+    v2_trigger = pyqtSignal(str, object)
+
     def __init__(self, window: "ElectrumWindow"):
         QWidget.__init__(self)
 
@@ -318,6 +324,15 @@ class MetadataInfo(QWidget):
         circulation_layout.addWidget(sats_label)
         circulation_layout.addWidget(self.sats_text, 1, Qt.AlignLeft)
 
+        # assets_v2 details (protocol 1.13 servers): flags, hashes, burns, toll, mineable,
+        # vote and vault terms. Served by the server, not verified client-side.
+        self.v2_label = QLabel()
+        self.v2_label.setTextFormat(Qt.RichText)
+        self.v2_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.v2_label.setWordWrap(True)
+        self.v2_label.setVisible(False)
+        self.v2_trigger.connect(self._show_v2)
+
         self.verifier_string_label = QLabel(_("Verifier String") + ":")
         self.verifier_string_label.setVisible(False)
         self.verifier_string_text = AutoResizingTextEdit()
@@ -438,6 +453,7 @@ class MetadataInfo(QWidget):
         vbox.addLayout(type_layout)
         vbox.addLayout(basic_info_layout)
         vbox.addLayout(circulation_layout)
+        vbox.addWidget(self.v2_label)
         vbox.addWidget(QHSeperationLine())
 
         metadata_vbox = QVBoxLayout()
@@ -464,6 +480,33 @@ class MetadataInfo(QWidget):
 
         self.clear()
         self.current_asset = None
+
+    def request_v2(self, asset: str):
+        '''Ask a 1.13 server for the version 2 fields of the asset; shown when they arrive.'''
+        self.v2_label.setVisible(False)
+        network = self.window.network
+        if not network or not network.supports_assets_v2():
+            return
+        fut = asyncio.run_coroutine_threadsafe(network.get_asset_metadata(asset), network.asyncio_loop)
+
+        def done(f):
+            try:
+                res = f.result()
+            except Exception:
+                res = None
+            self.v2_trigger.emit(asset, (res or {}).get('v2'))
+        fut.add_done_callback(done)
+
+    def _show_v2(self, asset: str, v2):
+        if asset != self.current_asset or not v2:
+            self.v2_label.setVisible(False)
+            return
+        fmt = lambda sats: self.window.config.format_amount(sats, add_thousands_sep=True)
+        rows = format_v2_details(v2, fmt)
+        self.v2_label.setText('<table>' + ''.join(
+            f'<tr><td>{html.escape(_(k))}:&nbsp;</td><td>{html.escape(v)}</td></tr>' for k, v in rows)
+            + '</table>')
+        self.v2_label.setVisible(True)
 
     def _show_source_tx(self, txid_widget):
         txid = txid_widget.toPlainText()
@@ -685,6 +728,7 @@ class MetadataInfo(QWidget):
 
     def clear(self):
         self.header.setText("<h3>{}</h3>".format(_("Asset Metadata")))
+        self.v2_label.setVisible(False)
         for x in [
             self.asset_text,
             self.type_text,
@@ -790,6 +834,7 @@ class MetadataViewer(QFrame):
             freeze_text,
             freeze_data,
         )
+        self.metadata_info.request_v2(asset)
 
     def update_visibility(self):
         self.metadata_info.ipfs_viewer.update_visibility()

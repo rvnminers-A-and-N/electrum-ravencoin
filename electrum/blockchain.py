@@ -406,7 +406,7 @@ class Blockchain(Logger):
             # Don't bother with the target of headers in the middle of
             # DGW checkpoints
             target = 0
-            if constants.net.DGW_CHECKPOINTS_START <= s <= constants.net.max_checkpoint():
+            if constants.net.in_dgw_checkpoint_region(s):
                 if self.is_dgw_height_checkpoint(s) is not None:
                     target = self.get_target(s, headers)
                 else:
@@ -420,7 +420,7 @@ class Blockchain(Logger):
             s += 1
 
         # DGW must be received in correct chunk sizes to be valid with our checkpoints
-        if constants.net.DGW_CHECKPOINTS_START <= start_height <= constants.net.max_checkpoint():
+        if constants.net.in_dgw_checkpoint_region(start_height):
             assert start_height % constants.net.DGW_CHECKPOINTS_SPACING == 0, 'dgw chunk not from start'
             assert s - start_height == constants.net.DGW_CHECKPOINTS_SPACING, 'dgw chunk not correct size'
 

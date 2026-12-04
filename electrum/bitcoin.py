@@ -402,6 +402,17 @@ def hash160_to_p2sh(h160: bytes, *, net=None) -> str:
     if net is None: net = constants.net
     return hash160_to_b58_address(h160, net.ADDRTYPE_P2SH)
 
+def hash160_to_p2ah(h160: bytes, *, net=None) -> str:
+    '''Token-controlled address (assets_v2 P2AH) of a preimage hash.'''
+    if net is None: net = constants.net
+    if net.ADDRTYPE_P2AH is None:
+        raise BitcoinException('this chain has no token-controlled addresses')
+    return hash160_to_b58_address(h160, net.ADDRTYPE_P2AH)
+
+def p2ah_script(h160: bytes) -> str:
+    '''OP_DUP OP_HASH160 <20> OP_EQUAL OP_NIP: the A base of a token-controlled address.'''
+    return construct_script([opcodes.OP_DUP, opcodes.OP_HASH160, h160, opcodes.OP_EQUAL, opcodes.OP_NIP])
+
 def public_key_to_p2pkh(public_key: bytes, *, net=None) -> str:
     return hash160_to_p2pkh(hash_160(public_key), net=net)
 
@@ -466,6 +477,8 @@ def address_to_script(addr: str, *, net=None) -> str:
         script = pubkeyhash_to_p2pkh_script(hash_160_.hex())
     elif addrtype == net.ADDRTYPE_P2SH:
         script = construct_script([opcodes.OP_HASH160, hash_160_, opcodes.OP_EQUAL])
+    elif net.ADDRTYPE_P2AH is not None and addrtype == net.ADDRTYPE_P2AH:
+        script = p2ah_script(hash_160_)
     else:
         raise BitcoinException(f'unknown address type: {addrtype}')
     return script
@@ -477,6 +490,7 @@ class OnchainOutputType(Enum):
     """
     P2PKH = enum.auto()
     P2SH = enum.auto()
+    P2AH = enum.auto()
     WITVER0_P2WPKH = enum.auto()
     WITVER0_P2WSH = enum.auto()
     WITVER1_P2TR = enum.auto()
@@ -508,6 +522,8 @@ def address_to_payload(addr: str, *, net=None) -> Tuple[OnchainOutputType, bytes
         return OnchainOutputType.P2PKH, hash_160_
     elif addrtype == net.ADDRTYPE_P2SH:
         return OnchainOutputType.P2SH, hash_160_
+    elif net.ADDRTYPE_P2AH is not None and addrtype == net.ADDRTYPE_P2AH:
+        return OnchainOutputType.P2AH, hash_160_
     raise BitcoinException(f"unknown address type: {addrtype}")
 
 
@@ -729,9 +745,19 @@ def is_b58_address(addr: str, *, net=None) -> bool:
         addrtype, h = b58_address_to_hash160(addr)
     except Exception as e:
         return False
-    if addrtype not in [net.ADDRTYPE_P2PKH, net.ADDRTYPE_P2SH]:
+    if addrtype not in [net.ADDRTYPE_P2PKH, net.ADDRTYPE_P2SH] and \
+            (net.ADDRTYPE_P2AH is None or addrtype != net.ADDRTYPE_P2AH):
         return False
     return True
+
+def is_p2ah_address(addr: str, *, net=None) -> bool:
+    '''True for a token-controlled address of this chain.'''
+    if net is None: net = constants.net
+    try:
+        addrtype, h = b58_address_to_hash160(addr)
+    except Exception:
+        return False
+    return net.ADDRTYPE_P2AH is not None and addrtype == net.ADDRTYPE_P2AH
 
 def is_address(addr: str, *, net=None) -> bool:
     return is_segwit_address(addr, net=net) \
