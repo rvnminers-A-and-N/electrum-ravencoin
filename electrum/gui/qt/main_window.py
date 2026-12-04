@@ -1383,11 +1383,23 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger, QtEventListener):
             self.on_error(exc_info)
             callback(False)
         on_success = run_hook('tc_sign_wrapper', self.wallet, tx, on_success, on_failure) or on_success
+        allow_assetauth = False
+        if not external_keypairs and isinstance(tx, PartialTransaction) and not getattr(tx, '_assetauth_consented', False):
+            # Signing one of the wallet's tokens authorises spends from the token-controlled
+            # addresses it controls: say what, and sign only if the user agrees.
+            from electrum.assetauth import consent_lines
+            lines = consent_lines(self.wallet, tx)
+            if lines:
+                if not self.question('\n'.join(lines) + '\n\n' + _('Signing authorises these spends. Sign?'),
+                                     title=_('Token-controlled addresses')):
+                    callback(False)
+                    return
+                allow_assetauth = True
         if external_keypairs:
             # can sign directly
             task = partial(tx.sign, external_keypairs, self.wallet, locking_script_overrides=locking_script_overrides)
         else:
-            task = partial(self.wallet.sign_transaction, tx, password)
+            task = partial(self.wallet.sign_transaction, tx, password, allow_assetauth=allow_assetauth)
         msg = _('Signing transaction...')
         WaitingDialog(self, msg, task, on_success, on_failure)
 

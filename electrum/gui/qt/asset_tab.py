@@ -22,6 +22,7 @@ from .asset_qualifier_tag_panel import QualifierAssetPanel
 from .asset_freeze_tag_panel import ViewFreezePanel
 from .asset_broadcast_panel import MakeBroadcastPanel
 from .asset_vote_vault_panel import VoteTokenPanel, VaultPanel
+from .asset_names_tca_panel import NamesPanel, TokenControlledPanel, AssetVotingPanel
 
 if TYPE_CHECKING:
     from .main_window import ElectrumWindow
@@ -79,6 +80,10 @@ class AssetTab(QWidget, MessageBoxMixin, Logger):
         # Vote tokens and vault assets (protocol 1.13 server); read-only in watch-only wallets.
         self.vote_tab = VoteTokenPanel(self)
         self.vault_tab = VaultPanel(self)
+        # Names (protocol 1.15) and token-controlled addresses
+        self.names_tab = NamesPanel(self)
+        self.tca_tab = TokenControlledPanel(self)
+        self.voting_tab = AssetVotingPanel(self)
 
         menu = MyMenu(window.config)
         menu.addConfig(
@@ -169,6 +174,9 @@ class AssetTab(QWidget, MessageBoxMixin, Logger):
             )
             tabs.addTab(self.vote_tab, read_QIcon("tab_history.png"), _("Votes"))
             tabs.addTab(self.vault_tab, read_QIcon("lock.png"), _("Vaults"))
+            tabs.addTab(self.names_tab, read_QIcon("tab_contacts.png"), _("Names"))
+            tabs.addTab(self.tca_tab, read_QIcon("key.png"), _("Token-controlled"))
+            tabs.addTab(self.voting_tab, read_QIcon("tab_history.png"), _("Holder votes"))
 
             tabs.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
 

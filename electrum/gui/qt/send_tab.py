@@ -408,14 +408,54 @@ class SendTab(QWidget, MessageBoxMixin, Logger):
         if is_preview:
             self.window.show_transaction(tx, external_keypairs=external_keypairs, payment_identifier=payment_identifier)
             return
+        name_pi = self.payto_e.payment_identifier
+        if name_pi is not None and name_pi.type == PaymentIdentifierType.NAME and name_pi.name_data:
+            if not self.confirm_name(name_pi, tx):
+                return
         self.save_pending_invoice()
         def sign_done(success):
             if success:
                 self.window.broadcast_or_show(tx, payment_identifier=payment_identifier)
+                if name_pi is not None and name_pi.type == PaymentIdentifierType.NAME and name_pi.name_data:
+                    from electrum import names
+                    names.remember_send(self.wallet, tx.txid(), name_pi.name_data['name'], name_pi.name_data['address'])
         self.window.sign_tx(
             tx,
             callback=sign_done,
             external_keypairs=external_keypairs)
+
+    def confirm_name(self, pi, tx) -> bool:
+        '''W-2: "NAME -> address (source)" with the warnings and an explicit tick; then the name is
+        resolved again right before signing, and nothing is sent if the answer changed.'''
+        from electrum import names
+        from PyQt5.QtWidgets import QMessageBox, QCheckBox
+        res = pi.name_data
+        if not any(o.address == res['address'] for o in tx.outputs()):
+            self.show_error(_('The transaction does not pay the address the name resolved to.'))
+            return False
+        box = QMessageBox(self)
+        box.setIcon(QMessageBox.Warning if (res.get('warnings') or res.get('confusable_with')) else QMessageBox.Question)
+        box.setWindowTitle(_('Send to a name'))
+        box.setText(names.confirm_text(res))
+        cb = QCheckBox(_('I checked the address'))
+        box.setCheckBox(cb)
+        send = box.addButton(_('Send'), QMessageBox.AcceptRole)
+        box.addButton(QMessageBox.Cancel)
+        send.setEnabled(False)
+        cb.toggled.connect(send.setEnabled)
+        self._name_confirm_box = box  # for tests
+        box.exec_()
+        if box.clickedButton() is not send or not cb.isChecked():
+            return False
+        try:
+            again = self.network.run_from_another_thread(names.resolve(self.network, res['name']))
+        except Exception as e:
+            self.show_error(_('Could not resolve the name again') + f':\n{e}')
+            return False
+        if again.get('address') != res['address'] or not again.get('checked'):
+            self.show_error(_('{} now resolves to {}; nothing was sent.').format(res['name'], again.get('address')))
+            return False
+        return True
 
     def do_clear(self):
         self.logger.debug('do_clear')

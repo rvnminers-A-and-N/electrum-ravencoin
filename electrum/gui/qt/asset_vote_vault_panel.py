@@ -358,7 +358,7 @@ class VaultPanel(_OpPanel):
         can = not self.wallet.is_watching_only()
         self.melt_button.setEnabled(can and held > 0)
         self.topup_button.setEnabled(can and st['circulating'] > 0)
-        prop = (st.get('proposal') or {}).get('proposal')
+        prop = vv.vault_proposal(st)
         for b in self.vote_buttons.values():
             b.setEnabled(False)
         if not prop:
@@ -416,7 +416,7 @@ class VaultPanel(_OpPanel):
             self.window.format_amount_and_units(amount), self.vault_name), on_done=self.load)
 
     def do_vote(self, choice: int):
-        prop = ((self.state or {}).get('proposal') or {}).get('proposal')
+        prop = vv.vault_proposal(self.state)
         if not prop:
             return
         try:
