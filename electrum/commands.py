@@ -1077,6 +1077,100 @@ class Commands:
                            change_address=self._resolver(o.get('change_address'), wallet))
         return await self._send_or_return(tx, password, wallet, o)
 
+    _RQ_OPTS = {'to_address', 'change_address', 'ipfs_hash', 'broadcast'}
+
+    @command('wpn')
+    async def issuequalifierasset(self, asset, amount=1, options=None, password=None, wallet: Abstract_Wallet = None):
+        """Issue a qualifier #NAME (burns 1000 coins) or sub-qualifier #PARENT/#SUB (burns 100, the parent
+        qualifier goes back where it was): 1 to 10 whole units, never reissuable. options: to_address,
+        change_address, ipfs_hash, broadcast (true)."""
+        from .asset_restricted import make_issue_qualifier_tx
+        o = self._opts(options, self._RQ_OPTS)
+        tx = make_issue_qualifier_tx(wallet, asset, satoshis(amount), to_address=self._resolver(o.get('to_address'), wallet),
+                                     ipfs=o.get('ipfs_hash', ''), change_address=self._resolver(o.get('change_address'), wallet))
+        return await self._send_or_return(tx, password, wallet, o)
+
+    @command('wpn')
+    async def issuerestrictedasset(self, asset, amount, verifier, options=None, password=None,
+                                   wallet: Abstract_Wallet = None):
+        """Issue a restricted asset $NAME with the owner token NAME! (it goes back; burns 1500 coins).
+        verifier: the qualifiers an address needs to receive it, e.g. "#KYC & !#BANNED", or "true".
+        The receiving address must pass it. options: units (0), reissuable (true), to_address,
+        change_address, ipfs_hash, broadcast (true)."""
+        from .asset_restricted import make_issue_restricted_tx, check_verifier
+        o = self._opts(options, self._RQ_OPTS | {'units', 'reissuable'})
+        to = self._resolver(o.get('to_address'), wallet) or wallet.get_receiving_address()
+        await self._check_verifier_passes(check_verifier(verifier), to)
+        tx = make_issue_restricted_tx(wallet, asset, satoshis(amount), verifier, to_address=to,
+                                      units=int(o.get('units', 0)), reissuable=bool(o.get('reissuable', True)),
+                                      ipfs=o.get('ipfs_hash', ''),
+                                      change_address=self._resolver(o.get('change_address'), wallet))
+        return await self._send_or_return(tx, password, wallet, o)
+
+    async def _check_verifier_passes(self, verifier: str, address: str):
+        from .asset import parse_verifier_string
+        from .asset_restricted import AssetIssueError
+        node = parse_verifier_string(verifier)
+        names = set()
+        node.iterate_variables(names.add)
+        if not names:
+            if not node.evaluate({}):
+                raise AssetIssueError('the verifier string is never true')
+            return
+        from .bitcoin import b58_address_to_hash160
+        h160 = b58_address_to_hash160(address)[1].hex()
+        tags = await self.network.get_tags_for_h160(h160) if self.network else {}
+        have = {v: any((a == f'#{v}' or a.startswith(f'#{v}/#')) and d.get('flag') for a, d in (tags or {}).items())
+                for v in names}
+        if not node.evaluate(have):
+            raise AssetIssueError(f'{address} does not pass the verifier string {verifier}')
+
+    async def _tag(self, asset, addresses, flag, options, password, wallet):
+        from .asset_restricted import make_address_tag_tx
+        o = self._opts(options, {'change_address', 'broadcast'})
+        addrs = addresses if isinstance(addresses, list) else [a.strip() for a in str(addresses).split(',') if a.strip()]
+        addrs = [self._resolver(a, wallet) for a in addrs]
+        tx = make_address_tag_tx(wallet, asset, addrs, flag, change_address=self._resolver(o.get('change_address'), wallet))
+        return await self._send_or_return(tx, password, wallet, o)
+
+    @command('wpn')
+    async def addtagtoaddress(self, asset, addresses, options=None, password=None, wallet: Abstract_Wallet = None):
+        """Tag addresses with a qualifier #NAME this wallet holds (it goes back; burns 0.1 coin per address).
+        Script and token-controlled addresses need assets_v2. options: change_address, broadcast."""
+        return await self._tag(asset, addresses, True, options, password, wallet)
+
+    @command('wpn')
+    async def removetagfromaddress(self, asset, addresses, options=None, password=None, wallet: Abstract_Wallet = None):
+        """Remove the qualifier #NAME from addresses (no burn). options: change_address, broadcast."""
+        return await self._tag(asset, addresses, False, options, password, wallet)
+
+    @command('wpn')
+    async def freezeaddress(self, asset, addresses, options=None, password=None, wallet: Abstract_Wallet = None):
+        """Freeze the restricted asset $NAME at addresses, with the owner token NAME! (it goes back).
+        options: change_address, broadcast."""
+        return await self._tag(asset, addresses, True, options, password, wallet)
+
+    @command('wpn')
+    async def unfreezeaddress(self, asset, addresses, options=None, password=None, wallet: Abstract_Wallet = None):
+        """Unfreeze the restricted asset $NAME at addresses. options: change_address, broadcast."""
+        return await self._tag(asset, addresses, False, options, password, wallet)
+
+    async def _global_freeze(self, asset, frozen, options, password, wallet):
+        from .asset_restricted import make_global_freeze_tx
+        o = self._opts(options, {'change_address', 'broadcast'})
+        tx = make_global_freeze_tx(wallet, asset, frozen, change_address=self._resolver(o.get('change_address'), wallet))
+        return await self._send_or_return(tx, password, wallet, o)
+
+    @command('wpn')
+    async def freezerestrictedasset(self, asset, options=None, password=None, wallet: Abstract_Wallet = None):
+        """Freeze the restricted asset $NAME everywhere, with the owner token NAME!. options: change_address, broadcast."""
+        return await self._global_freeze(asset, True, options, password, wallet)
+
+    @command('wpn')
+    async def unfreezerestrictedasset(self, asset, options=None, password=None, wallet: Abstract_Wallet = None):
+        """Lift the global freeze of $NAME. options: change_address, broadcast."""
+        return await self._global_freeze(asset, False, options, password, wallet)
+
     @command('wpn')
     async def issueunique(self, asset, tags, options=None, password=None, wallet: Abstract_Wallet = None):
         """Issue unique assets ROOT#TAG (tags: a list or comma separated) with the root's owner
@@ -2219,6 +2313,7 @@ def eval_bool(x: str) -> bool:
         return bool(x)
 
 param_descriptions = {
+    'verifier': 'Verifier string of a restricted asset: qualifiers joined by & | ! and brackets, or "true"',
     'privkey': 'Private key. Type \'?\' to get a prompt.',
     'destination': 'Bitcoin address, contact or alias',
     'address': 'Bitcoin address',

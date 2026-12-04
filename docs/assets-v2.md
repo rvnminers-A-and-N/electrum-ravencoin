@@ -58,6 +58,20 @@ transaction ask for the wallet password, broadcast it and print its id; most tak
 The wallet checks the one-way rules before it builds a transaction, and refuses with the
 reason, for example a remint above the burned amount.
 
+### Restricted and qualifier assets (Qt: Assets > Create, Qualifiers, Freezes)
+
+As the node's commands of the same names:
+
+| Command | What it does |
+|---|---|
+| `issuequalifierasset #NAME [--amount N]` | a qualifier (1000 coins burnt) or sub-qualifier `#PARENT/#SUB` (100), 1 to 10 units |
+| `issuerestrictedasset $NAME AMOUNT VERIFIER` | a restricted asset with the owner token `NAME!` (1500 burnt); the receiving address must pass the verifier string |
+| `addtagtoaddress #NAME ADDRESSES`, `removetagfromaddress` | tag or untag addresses (0.1 coin burnt per tag added) |
+| `freezeaddress $NAME ADDRESSES`, `unfreezeaddress` | freeze the restricted asset at addresses |
+| `freezerestrictedasset $NAME`, `unfreezerestrictedasset` | freeze it everywhere |
+
+Tags and freezes of script-hash and token-controlled addresses use the typed form, which needs assets_v2.
+
 ### Tolls
 
 An asset can carry a toll: a coin amount every transfer pays to the toll holder.
