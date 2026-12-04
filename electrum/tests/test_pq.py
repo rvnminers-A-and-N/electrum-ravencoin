@@ -90,9 +90,10 @@ class TestPQVectors(ElectrumTestCase):
         checked = 0
         for x in V['invalid_addresses']:
             net = nets.get(x['hrp'])
-            if net is None:
-                continue
             checked += 1
+            if net is None:  # the other chain's HRP: the PQ decoder alone, under that HRP
+                self.assertIsNone(pq.decode_address(x['address'], net=type('Net', (), {'SEGWIT_HRP': x['hrp']})), x['why'])
+                continue
             self.assertFalse(bitcoin.is_address(x['address'], net=net), x['why'])
             self.assertIsNone(pq.decode_address(x['address'], net=net), x['why'])
         self.assertGreater(checked, 0)
