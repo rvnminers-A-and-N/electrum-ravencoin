@@ -974,6 +974,7 @@ class Commands:
             tx, _h = av.make_cast_tx(wallet, prop, snap, c, addresses=keys)
             wallet.sign_transaction(tx, password)
             await self.network.broadcast_transaction(tx)
+            wallet.adb.add_transaction(tx)  # its coins are spent: the next ballot must not pick them
             res['txid'] = tx.txid()
         res['token_controlled'] = []
         for a in auth:
@@ -983,6 +984,7 @@ class Commands:
                 raise UserFacingException(f'{a}: this wallet can\'t sign for enough of its tokens (co-holders sign '
                                           'with createassetauthtx and the ballot data)')
             await self.network.broadcast_transaction(tx)
+            wallet.adb.add_transaction(tx)
             res['token_controlled'].append({'address': a, 'txid': tx.txid()})
         return res
 
