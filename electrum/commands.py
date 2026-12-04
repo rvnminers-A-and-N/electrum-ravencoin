@@ -1029,6 +1029,199 @@ class Commands:
         await self.network.broadcast_transaction(tx)
         return tx.txid()
 
+    # ------------------------------------------------ issuing and updating assets (assets_v2)
+
+    _ISSUE_OPTS = {'units', 'reissuable', 'ipfs_hash', 'permanent_ipfs_hash', 'metadata_mutable', 'remintable',
+                   'version', 'change_address', 'to_address', 'broadcast'}
+
+    @staticmethod
+    def _opts(options, allowed):
+        o = options or {}
+        if isinstance(o, str):
+            o = json.loads(o)
+        bad = set(o) - set(allowed)
+        if bad:
+            raise UserFacingException(f'unknown options: {", ".join(sorted(bad))}')
+        return o
+
+    async def _send_or_return(self, tx, password, wallet, options, extra=None):
+        wallet.sign_transaction(tx, password)
+        res = dict(extra or {})
+        if (options or {}).get('broadcast', True):
+            await self.network.broadcast_transaction(tx)
+            res['txid'] = tx.txid()
+        else:
+            res['hex'] = tx.serialize()
+            res['txid'] = tx.txid()
+        return res if extra else (res['txid'] if 'hex' not in res else res)
+
+    async def _asset_meta(self, asset):
+        meta = await self.network.get_asset_metadata(asset)
+        if not meta:
+            raise UserFacingException(f'{asset} is not an asset the server knows')
+        return meta
+
+    @command('wpn')
+    async def issue(self, asset, amount, options=None, password=None, wallet: Abstract_Wallet = None):
+        """Issue a root or sub-asset (for a sub-asset the parent's owner token goes back where it
+        was). options: units (0), reissuable (true), ipfs_hash, permanent_ipfs_hash,
+        metadata_mutable, remintable, version (1 or 2; 2 when a v2 feature is used), to_address,
+        change_address, broadcast (true). Burns 500 coins (100 for a sub-asset)."""
+        from .asset_issue import make_issue_tx
+        o = self._opts(options, self._ISSUE_OPTS)
+        tx = make_issue_tx(wallet, asset, satoshis(amount), units=int(o.get('units', 0)),
+                           reissuable=bool(o.get('reissuable', True)), ipfs=o.get('ipfs_hash', ''),
+                           permanent_ipfs=o.get('permanent_ipfs_hash', ''), metadata_mutable=o.get('metadata_mutable'),
+                           remintable=o.get('remintable'), version=o.get('version'),
+                           to_address=self._resolver(o.get('to_address'), wallet),
+                           change_address=self._resolver(o.get('change_address'), wallet))
+        return await self._send_or_return(tx, password, wallet, o)
+
+    @command('wpn')
+    async def issueunique(self, asset, tags, options=None, password=None, wallet: Abstract_Wallet = None):
+        """Issue unique assets ROOT#TAG (tags: a list or comma separated) with the root's owner
+        token. options: ipfs_hashes, permanent_ipfs_hashes (lists in the order of the tags),
+        metadata_mutable, version, to_address, change_address, broadcast. Burns 5 coins each."""
+        from .asset_issue import make_issue_unique_tx
+        o = self._opts(options, {'ipfs_hashes', 'permanent_ipfs_hashes', 'metadata_mutable', 'version',
+                                 'to_address', 'change_address', 'broadcast'})
+        tags = tags if isinstance(tags, list) else [t.strip() for t in str(tags).split(',') if t.strip()]
+        tx = make_issue_unique_tx(wallet, asset, tags, ipfs=o.get('ipfs_hashes', ()),
+                                  permanent_ipfs=o.get('permanent_ipfs_hashes', ()),
+                                  metadata_mutable=bool(o.get('metadata_mutable', False)), version=o.get('version'),
+                                  to_address=self._resolver(o.get('to_address'), wallet),
+                                  change_address=self._resolver(o.get('change_address'), wallet))
+        return await self._send_or_return(tx, password, wallet, o)
+
+    @command('wpn')
+    async def reissue(self, asset, amount, options=None, password=None, wallet: Abstract_Wallet = None):
+        """Create more of an asset whose owner token this wallet holds (operation 1, or the legacy
+        reissue on a version 1 record). options: reissuable, new_units, ipfs_hash,
+        permanent_ipfs_hash, metadata_mutable, remintable, version, to_address, change_address,
+        broadcast. Burns 100 coins."""
+        from .asset_issue import make_reissue_tx
+        o = self._opts(options, {'reissuable', 'new_units', 'ipfs_hash', 'permanent_ipfs_hash', 'metadata_mutable',
+                                 'remintable', 'version', 'to_address', 'change_address', 'broadcast'})
+        meta = await self._asset_meta(asset)
+        tx = make_reissue_tx(wallet, asset, satoshis(amount), meta, reissuable=o.get('reissuable'),
+                             new_units=o.get('new_units'), ipfs=o.get('ipfs_hash', ''),
+                             permanent_ipfs=o.get('permanent_ipfs_hash', ''), metadata_mutable=o.get('metadata_mutable'),
+                             remintable=o.get('remintable'), version=o.get('version'),
+                             to_address=self._resolver(o.get('to_address'), wallet),
+                             change_address=self._resolver(o.get('change_address'), wallet))
+        return await self._send_or_return(tx, password, wallet, o)
+
+    @command('wpn')
+    async def updatemetadata(self, asset, options=None, password=None, wallet: Abstract_Wallet = None):
+        """Set a new metadata hash, the permanent hash (once, never changed afterwards) or clear
+        flags of an asset whose owner token this wallet holds (operation 2). options: ipfs_hash,
+        permanent_ipfs_hash, metadata_mutable, remintable, reissuable (false clears them),
+        change_address, broadcast. Burns 1 coin."""
+        from .asset_issue import make_updatemetadata_tx
+        o = self._opts(options, {'ipfs_hash', 'permanent_ipfs_hash', 'metadata_mutable', 'remintable', 'reissuable',
+                                 'change_address', 'broadcast'})
+        meta = await self._asset_meta(asset)
+        tx = make_updatemetadata_tx(wallet, asset, meta, ipfs=o.get('ipfs_hash', ''),
+                                    permanent_ipfs=o.get('permanent_ipfs_hash', ''),
+                                    metadata_mutable=o.get('metadata_mutable'), remintable=o.get('remintable'),
+                                    reissuable=o.get('reissuable'),
+                                    change_address=self._resolver(o.get('change_address'), wallet))
+        return await self._send_or_return(tx, password, wallet, o)
+
+    @command('wpn')
+    async def remint(self, asset, amount, options=None, password=None, wallet: Abstract_Wallet = None):
+        """Re-create units that holders sent to the burn-mint address (operation 3), up to the
+        asset's currently burned amount. options: to_address, change_address, remintable (true;
+        false clears it), broadcast. Burns 0.1 coin."""
+        from .asset_issue import make_remint_tx
+        o = self._opts(options, {'to_address', 'change_address', 'remintable', 'broadcast'})
+        meta = await self._asset_meta(asset)
+        tx = make_remint_tx(wallet, asset, satoshis(amount), meta, remintable=bool(o.get('remintable', True)),
+                            to_address=self._resolver(o.get('to_address'), wallet),
+                            change_address=self._resolver(o.get('change_address'), wallet))
+        return await self._send_or_return(tx, password, wallet, o)
+
+    @command('wpn')
+    async def issuemineable(self, asset, amount, per_block, options=None, password=None, wallet: Abstract_Wallet = None):
+        """Register a mineable asset &NAME: amount in all, per_block per payout, every nth_block
+        blocks, claimed by miners in coinbases. The owner token of NAME (and of its root for a
+        sub-asset) is spent and sent back. options: nth_block (10), units (0), fund_amount (0,
+        per payout to the holder of the owner token), ipfs_hash, change_address, broadcast.
+        Burns max(500, amount / per_block) coins."""
+        from .asset_issue import make_mineable_tx, mineable_cost
+        o = self._opts(options, {'nth_block', 'units', 'fund_amount', 'ipfs_hash', 'change_address', 'broadcast'})
+        total, pb = satoshis(amount), satoshis(per_block)
+        tx = make_mineable_tx(wallet, asset, total, pb, nth_block=int(o.get('nth_block', 10)),
+                              units=int(o.get('units', 0)), fund_amount=satoshis(o.get('fund_amount', 0)),
+                              ipfs=o.get('ipfs_hash', ''),
+                              change_address=self._resolver(o.get('change_address'), wallet))
+        return await self._send_or_return(tx, password, wallet, o,
+                                          {'cost': format_satoshis(mineable_cost(total, pb))})
+
+    @command('wpn')
+    async def issuevotetoken(self, source, part, options_count, end_height, options=None, password=None,
+                             wallet: Abstract_Wallet = None):
+        """Register a vote token BASE^PART on a source (base, $base, base# or &base) with
+        options_count options, open until end_height; the owner token base! is spent and sent
+        back. options: snapshot_height (0: the block of the registration), document_hash,
+        ratio ("1:1"), units, quorum (1000), threshold (5000), proposal_txid, change_address,
+        broadcast. Burns 100 coins. Returns txid, name and the tally addresses."""
+        from .asset_issue import make_vote_token_tx
+        from .vote_vault import vote_tally_address
+        o = self._opts(options, {'snapshot_height', 'document_hash', 'ratio', 'units', 'quorum', 'threshold',
+                                 'proposal_txid', 'change_address', 'broadcast'})
+        units = o.get('units')
+        if units is None:
+            base = source.lstrip('$&').rstrip('#')
+            units = 0 if source.endswith('#') else int((await self._asset_meta(base)).get('divisions', 0))
+        n = int(options_count)
+        tx = make_vote_token_tx(wallet, source, part, n, int(end_height), snapshot_height=int(o.get('snapshot_height', 0)),
+                                units=int(units), ratio=o.get('ratio', '1:1'), quorum=int(o.get('quorum', 1000)),
+                                threshold=int(o.get('threshold', 5000)), document=o.get('document_hash', ''),
+                                proposal_txid=o.get('proposal_txid', ''),
+                                change_address=self._resolver(o.get('change_address'), wallet))
+        name = f"{source.lstrip('$&').rstrip('#')}^{part}"
+        return await self._send_or_return(tx, password, wallet, o, {
+            'name': name, 'tally_addresses': [vote_tally_address(name, i) for i in range(1, n + 1)]})
+
+    @command('wpn')
+    async def issuevault(self, asset, amount, fund, options=None, password=None, wallet: Abstract_Wallet = None):
+        """Issue a vault asset ^NAME with the owner token NAME!: amount units backed by fund coins
+        in escrow. options: units (0), reserve (0), to_address, change_address, remintable (true),
+        unmelt_by_vote, zero_remint_by_vote, terms_by_vote, metadata_mutable (false), ipfs_hash,
+        period (1440), rate (parts per 10^9 per period) or rate_percent, fixed (coin per period),
+        interest_address, quorum_min (5000), threshold_min (5001), broadcast. Burns 500 coins
+        (100 for a sub-asset base)."""
+        from .asset_issue import make_vault_issue_tx
+        o = self._opts(options, {'units', 'reserve', 'to_address', 'change_address', 'remintable', 'unmelt_by_vote',
+                                 'zero_remint_by_vote', 'terms_by_vote', 'metadata_mutable', 'ipfs_hash', 'period',
+                                 'rate', 'rate_percent', 'fixed', 'interest_address', 'quorum_min', 'threshold_min',
+                                 'broadcast'})
+        rate = int(o.get('rate', 0))
+        if 'rate_percent' in o:
+            rate = int(to_decimal(o['rate_percent']) * 10_000_000)
+        fixed = satoshis(o.get('fixed', 0))
+        tx = make_vault_issue_tx(wallet, asset, satoshis(amount), satoshis(fund), units=int(o.get('units', 0)),
+                                 reserve=satoshis(o.get('reserve', 0)),
+                                 to_address=self._resolver(o.get('to_address'), wallet),
+                                 change_address=self._resolver(o.get('change_address'), wallet),
+                                 remintable=bool(o.get('remintable', True)),
+                                 unmelt_by_vote=bool(o.get('unmelt_by_vote', False)),
+                                 zero_remint_by_vote=bool(o.get('zero_remint_by_vote', False)),
+                                 terms_by_vote=bool(o.get('terms_by_vote', False)),
+                                 metadata_mutable=bool(o.get('metadata_mutable', False)), ipfs=o.get('ipfs_hash', ''),
+                                 period=int(o.get('period', 1440)), rate=rate, fixed=fixed,
+                                 interest_address=o.get('interest_address'),
+                                 quorum_min=int(o.get('quorum_min', 5000)),
+                                 threshold_min=int(o.get('threshold_min', 5001)))
+        return await self._send_or_return(tx, password, wallet, o)
+
+    @command('')
+    async def getburnaddresses(self):
+        """The burn addresses of this chain (assets_v2 13.1)."""
+        from .asset_issue import burn_addresses
+        return burn_addresses()
+
     # ------------------------------------------------ token-controlled addresses (P2AH)
 
     @command('w')
@@ -2119,7 +2312,7 @@ command_options = {
     'amount':      (None, "Amount (default: all available)"),
     'option':      (None, "Option number to cast for (vote tokens), or yes/no/abstain (vaults)"),
     'allow_assetauth': (None, "Allow signing when the wallet's tokens authorise spends from token-controlled addresses"),
-    'options':     (None, "JSON object of options (token-controlled spends, offers and HTLCs, as the node's)"),
+    'options':     (None, "JSON object of options (token-controlled spends, offers and HTLCs, issuing, as the node's)"),
     'expected_address': (None, "The address a name must resolve to before anything is sent to it"),
     'include_closed': (None, "Also list taken and cancelled offers"),
     'secret':      (None, "The 32-byte HTLC secret in hex"),

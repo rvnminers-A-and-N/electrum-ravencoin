@@ -700,3 +700,143 @@ def vote_prune_txid(coin_txid: str, tx_pos: int, height: int) -> str:
         VOTE_PRUNE_TAG + bytes.fromhex(coin_txid)[::-1] + tx_pos.to_bytes(4, 'little') + height.to_bytes(4, 'little')
     ).digest()).digest()
     return h[::-1].hex()
+
+
+# ---------------------------------------------------------------- encoders (wallet side)
+#
+# The inverse of the parsers above: every encoder's output parses back to the same fields,
+# and the reference vectors re-encode byte for byte (tests/test_asset_issue.py).
+
+def _s(b) -> bytes:
+    b = b.encode() if isinstance(b, str) else bytes(b)
+    if len(b) > 252:
+        raise AssetV2Error('string length')
+    return bytes([len(b)]) + b
+
+
+def _check_hash_field(field: bytes, allow_cidv1: bool = True) -> bytes:
+    if not field:
+        return b''
+    rd = _Reader(field)
+    read_hash_field(rd, allow_cidv1)
+    rd.end()
+    return bytes(field)
+
+
+def hash_field_from_text(text: str, allow_cidv1: bool = True) -> bytes:
+    '''Hash field (H-1) of the text forms users give: Qm... (CIDv0), b... (CIDv1, base32),
+    64 hex digits (a txid). Empty text: no hash.'''
+    text = (text or '').strip()
+    if not text:
+        return b''
+    if len(text) == 64 and all(c in '0123456789abcdefABCDEF' for c in text):
+        return b'\x54\x20' + bytes.fromhex(text)
+    if text.startswith('Qm'):
+        from .bitcoin import base_decode
+        raw = base_decode(text, base=58)
+        if raw is None or len(raw) != 34 or raw[:2] != b'\x12\x20':
+            raise AssetV2Error('bad CIDv0 hash')
+        return raw
+    if text[0] == 'b' and allow_cidv1:
+        s = text[1:].lower()
+        bits, nbits, out = 0, 0, bytearray()
+        for ch in s:
+            i = _B32.find(ch)
+            if i < 0:
+                raise AssetV2Error('bad CIDv1 hash')
+            bits = (bits << 5) | i
+            nbits += 5
+            if nbits >= 8:
+                nbits -= 8
+                out.append((bits >> nbits) & 0xff)
+        field = b'\x01\x24' + bytes(out)
+        try:
+            return _check_hash_field(field)
+        except AssetV2Error:
+            raise AssetV2Error('bad CIDv1 hash (raw or dag-pb codec, sha2-256 or blake2b-256 digest)')
+    raise AssetV2Error('a hash is Qm... (CIDv0), b... (CIDv1) or a 64-digit txid')
+
+
+def _flags(reissuable, metadata_mutable, remintable, metadata, permanent) -> int:
+    return ((FLAG_REISSUABLE if reissuable else 0) | (FLAG_METADATA_MUTABLE if metadata_mutable else 0)
+            | (FLAG_REMINTABLE if remintable else 0) | (FLAG_HAS_METADATA if metadata else 0)
+            | (FLAG_HAS_PERMANENT if permanent else 0))
+
+
+def encode_issue(name: str, amount: int, units: int, *, reissuable: bool = False, metadata_mutable: bool = False,
+                 remintable: bool = False, metadata: bytes = b'', permanent: bytes = b'') -> bytes:
+    '''Data of a Q output, version 2 (6.1).'''
+    metadata, permanent = _check_hash_field(metadata), _check_hash_field(permanent)
+    data = (bytes([2, _flags(reissuable, metadata_mutable, remintable, metadata, permanent)]) + _s(name)
+            + struct.pack('<q', amount) + bytes([units]) + metadata + permanent)
+    parse_issue(data)
+    return data
+
+
+def encode_update(op: int, name: str, *, amount: int = 0, units: int = 0xff, reissuable: bool = False,
+                  metadata_mutable: bool = False, remintable: bool = False, metadata: bytes = b'',
+                  permanent: bytes = b'') -> bytes:
+    '''Data of an R output, version 2 (6.2). The three flags are the new values.'''
+    metadata, permanent = _check_hash_field(metadata), _check_hash_field(permanent)
+    data = (bytes([2, op, _flags(reissuable, metadata_mutable, remintable, metadata, permanent)]) + _s(name)
+            + struct.pack('<q', amount) + bytes([units]) + metadata + permanent)
+    parse_update(data)
+    return data
+
+
+def encode_mineable(name: str, total: int, per_block: int, *, fund_amount: int = 0, nth_block: int = 10,
+                    units: int = 0, hash_field: bytes = b'') -> bytes:
+    '''Mineable registration payload (MNBL, version 1, section 9.1).'''
+    hash_field = _check_hash_field(hash_field, allow_cidv1=False)
+    data = (MAGIC_MINEABLE + bytes([1, 1 if hash_field else 0])
+            + struct.pack('<QQQHB', total, per_block, fund_amount, nth_block, units) + _s(name) + hash_field)
+    parse_mineable(data)
+    return data
+
+
+def encode_vote_registration(name: str, source: str, options: int, *, units: int = 0, ratio_num: int = 1,
+                             ratio_den: int = 1, snapshot_height: int = 0, end_height: int,
+                             quorum: int = 1000, threshold: int = 5000, document: bytes = b'',
+                             proposal: bytes = b'') -> bytes:
+    '''Vote token registration payload (VTKN, version 1, vote-tokens spec section 4).'''
+    document = _check_hash_field(document, allow_cidv1=False)
+    if proposal and len(proposal) != 32:
+        raise AssetV2Error('proposal txid')
+    flags = (1 if document else 0) | (2 if proposal else 0)
+    data = (MAGIC_VOTE + bytes([1, flags, options, units])
+            + struct.pack('<IIIIHH', ratio_num, ratio_den, snapshot_height, end_height, quorum, threshold)
+            + _s(name) + _s(source) + document + bytes(proposal))
+    parse_vote_registration(data)
+    return data
+
+
+VAULT_REMINTABLE = 0x01
+VAULT_UNMELT_BY_VOTE = 0x02
+VAULT_ZERO_REMINT_BY_VOTE = 0x04
+VAULT_TERMS_BY_VOTE = 0x08
+VAULT_METADATA_MUTABLE = 0x10
+VAULT_HAS_METADATA = 0x20
+
+
+def encode_vault_mint(name: str, amount: int, *, units: int = 0, fund: int = 0, reserve: int = 0,
+                      flags: int = VAULT_REMINTABLE, period: int = 1440, rate: int = 0, fixed: int = 0,
+                      interest_script: bytes = b'', quorum_min: int = 5000, threshold_min: int = 5001,
+                      metadata: bytes = b'') -> bytes:
+    '''Vault MINT payload (VLT op 1, vault-assets spec section 4), in the field order of the
+    reference vectors. The payload output's value is fund + reserve.'''
+    metadata = _check_hash_field(metadata)
+    flags = (flags & 0x1f) | (VAULT_HAS_METADATA if metadata else 0)
+    if not (60 <= period <= 525600) or abs(rate) > 100_000_000 or (rate < 0 < fixed) or (fixed < 0 < rate) \
+            or not (1 <= quorum_min <= 10000) or not (5001 <= threshold_min <= 10000) or amount < 1 \
+            or fund < 0 or reserve < 0 or units > 8:
+        raise AssetV2Error('vault terms')
+    if (rate or fixed) and len(interest_script) not in (23, 25):
+        raise AssetV2Error('interest address')
+    if not (rate or fixed):
+        interest_script = b''
+    data = (MAGIC_VAULT + bytes([1, 1]) + _s(name) + bytes([flags, units])
+            + struct.pack('<qqqIiq', amount, fund, reserve, period, rate, fixed)
+            + _s(interest_script) + struct.pack('<HH', quorum_min, threshold_min) + metadata)
+    if parse_vault(data)['op'] != 1:
+        raise AssetV2Error('vault payload')
+    return data

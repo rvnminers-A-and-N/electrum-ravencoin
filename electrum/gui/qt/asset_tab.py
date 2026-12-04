@@ -24,6 +24,7 @@ from .asset_broadcast_panel import MakeBroadcastPanel
 from .asset_vote_vault_panel import VoteTokenPanel, VaultPanel
 from .asset_names_tca_panel import NamesPanel, TokenControlledPanel, AssetVotingPanel
 from .asset_offers_panel import OffersPanel
+from .asset_issue_panel import IssueUpdatePanel
 
 if TYPE_CHECKING:
     from .main_window import ElectrumWindow
@@ -91,6 +92,12 @@ class AssetTab(QWidget, MessageBoxMixin, Logger):
             self.offers_tab.setAlignment(Qt.AlignCenter)
         else:
             self.offers_tab = OffersPanel(self)
+        # Issuing and updating (assets_v2 flags, permanent hashes, remint, &NAME, BASE^PART, ^NAME)
+        if self.wallet.is_watching_only():
+            self.issue_v2_tab = QLabel(_("Watch only wallets cannot issue assets"))
+            self.issue_v2_tab.setAlignment(Qt.AlignCenter)
+        else:
+            self.issue_v2_tab = IssueUpdatePanel(self)
 
         menu = MyMenu(window.config)
         menu.addConfig(
@@ -185,6 +192,7 @@ class AssetTab(QWidget, MessageBoxMixin, Logger):
             tabs.addTab(self.tca_tab, read_QIcon("key.png"), _("Token-controlled"))
             tabs.addTab(self.voting_tab, read_QIcon("tab_history.png"), _("Holder votes"))
             tabs.addTab(self.offers_tab, read_QIcon("swap.png"), _("Offers"))
+            tabs.addTab(self.issue_v2_tab, read_QIcon("unconfirmed.png"), _("Issue and update"))
 
             tabs.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
 
