@@ -685,3 +685,18 @@ def calculate_toll(tollable: int, toll_amount: int) -> int:
     if tollable <= 0 or toll_amount <= 0:
         return 0
     return min(10 ** 17, max(5000, tollable * toll_amount // COIN))
+
+
+# ---------------------------------------------------------------- pruned vote coins (protocol 1.14)
+
+VOTE_PRUNE_TAG = b'electrumx vote token pruning'
+
+
+def vote_prune_txid(coin_txid: str, tx_pos: int, height: int) -> str:
+    """The pseudo txid (display hex) a 1.14 server gives the history entry of a vote coin VT-7
+    pruned at `height`: sha256d(tag || txid (internal order) || index LE32 || height LE32),
+    shown reversed like any txid. No transaction has it."""
+    h = hashlib.sha256(hashlib.sha256(
+        VOTE_PRUNE_TAG + bytes.fromhex(coin_txid)[::-1] + tx_pos.to_bytes(4, 'little') + height.to_bytes(4, 'little')
+    ).digest()).digest()
+    return h[::-1].hex()

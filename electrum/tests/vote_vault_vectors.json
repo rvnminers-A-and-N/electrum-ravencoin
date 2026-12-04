@@ -1,0 +1,712 @@
+{
+ "source": "vote_token_vectors.json, asset_vote_vectors.json and vault_assets_vectors.json of the node branches (feat/vote-tokens, feat/vault-assets), slices used by the wallet",
+ "tally": [
+  {
+   "name": "ACME^BOARD",
+   "option": 0,
+   "hash160": "303aba95e7ea4ab5cdbb47779dea6b513603fb52",
+   "script": "76a914303aba95e7ea4ab5cdbb47779dea6b513603fb5288ac"
+  },
+  {
+   "name": "ACME^BOARD",
+   "option": 1,
+   "hash160": "c05a4e53129f8dcd75c9b42c93caf8df1e7bb181",
+   "script": "76a914c05a4e53129f8dcd75c9b42c93caf8df1e7bb18188ac"
+  },
+  {
+   "name": "ACME^BOARD",
+   "option": 2,
+   "hash160": "53ee7a03f99933f58a1abd00b031eff5bad5b199",
+   "script": "76a91453ee7a03f99933f58a1abd00b031eff5bad5b19988ac"
+  },
+  {
+   "name": "ART^CURATOR",
+   "option": 0,
+   "hash160": "ea809f0584fde2774a7105c358e357f261f902c2",
+   "script": "76a914ea809f0584fde2774a7105c358e357f261f902c288ac"
+  },
+  {
+   "name": "ART^CURATOR",
+   "option": 1,
+   "hash160": "54bda8e06faac2fa8ca3916aa64eb4c5307f5fac",
+   "script": "76a91454bda8e06faac2fa8ca3916aa64eb4c5307f5fac88ac"
+  },
+  {
+   "name": "ABCDEFGHIJKLMNOPQRSTUVWXYZ^1234",
+   "option": 0,
+   "hash160": "e9cbe58fcce6f2d78b6d730ff650067484cb424b",
+   "script": "76a914e9cbe58fcce6f2d78b6d730ff650067484cb424b88ac"
+  }
+ ],
+ "rights": [
+  {
+   "credited": 500000000,
+   "num": 1,
+   "den": 1,
+   "units": 0,
+   "value": 500000000
+  },
+  {
+   "credited": 500000001,
+   "num": 1,
+   "den": 1,
+   "units": 0,
+   "value": 500000000
+  },
+  {
+   "credited": 500000001,
+   "num": 1,
+   "den": 1,
+   "units": 8,
+   "value": 500000001
+  },
+  {
+   "credited": 700000000,
+   "num": 3,
+   "den": 2,
+   "units": 0,
+   "value": 1000000000
+  },
+  {
+   "credited": 700000000,
+   "num": 3,
+   "den": 2,
+   "units": 8,
+   "value": 1050000000
+  },
+  {
+   "credited": 1,
+   "num": 1,
+   "den": 2,
+   "units": 8,
+   "value": 0
+  },
+  {
+   "credited": 2100000000000000000,
+   "num": 4294967295,
+   "den": 1,
+   "units": 8,
+   "value": 2100000000000000000
+  },
+  {
+   "credited": 2100000000000000000,
+   "num": 1,
+   "den": 4294967295,
+   "units": 8,
+   "value": 488944351
+  },
+  {
+   "credited": 123456789,
+   "num": 2,
+   "den": 3,
+   "units": 4,
+   "value": 82300000
+  },
+  {
+   "credited": 0,
+   "num": 1,
+   "den": 1,
+   "units": 8,
+   "value": 0
+  },
+  {
+   "credited": 100000000,
+   "num": 100,
+   "den": 1,
+   "units": 2,
+   "value": 10000000000
+  },
+  {
+   "credited": 2100000000000000000,
+   "num": 1,
+   "den": 1,
+   "units": 0,
+   "value": 2100000000000000000
+  }
+ ],
+ "claims": [
+  {
+   "comment": "one holder, all of it",
+   "num": 1,
+   "den": 1,
+   "units": 0,
+   "rights": {
+    "a": {
+     "credited": 500000000,
+     "claimed": 0
+    }
+   },
+   "inputs": [
+    "a"
+   ],
+   "minted": 500000000,
+   "after": {
+    "a": {
+     "credited": 500000000,
+     "claimed": 500000000
+    }
+   }
+  },
+  {
+   "comment": "one holder, part",
+   "num": 1,
+   "den": 1,
+   "units": 0,
+   "rights": {
+    "a": {
+     "credited": 500000000,
+     "claimed": 0
+    }
+   },
+   "inputs": [
+    "a"
+   ],
+   "minted": 200000000,
+   "after": {
+    "a": {
+     "credited": 500000000,
+     "claimed": 200000000
+    }
+   }
+  },
+  {
+   "comment": "one holder, too much",
+   "num": 1,
+   "den": 1,
+   "units": 0,
+   "rights": {
+    "a": {
+     "credited": 500000000,
+     "claimed": 0
+    }
+   },
+   "inputs": [
+    "a"
+   ],
+   "minted": 600000000,
+   "reject": "bad-vote-claim-exceeds-rights"
+  },
+  {
+   "comment": "two holders, first one first",
+   "num": 1,
+   "den": 1,
+   "units": 0,
+   "rights": {
+    "a": {
+     "credited": 200000000,
+     "claimed": 0
+    },
+    "b": {
+     "credited": 300000000,
+     "claimed": 0
+    }
+   },
+   "inputs": [
+    "a",
+    "b"
+   ],
+   "minted": 400000000,
+   "after": {
+    "a": {
+     "credited": 200000000,
+     "claimed": 200000000
+    },
+    "b": {
+     "credited": 300000000,
+     "claimed": 200000000
+    }
+   }
+  },
+  {
+   "comment": "two holders, other order",
+   "num": 1,
+   "den": 1,
+   "units": 0,
+   "rights": {
+    "a": {
+     "credited": 200000000,
+     "claimed": 0
+    },
+    "b": {
+     "credited": 300000000,
+     "claimed": 0
+    }
+   },
+   "inputs": [
+    "b",
+    "a"
+   ],
+   "minted": 400000000,
+   "after": {
+    "a": {
+     "credited": 200000000,
+     "claimed": 100000000
+    },
+    "b": {
+     "credited": 300000000,
+     "claimed": 300000000
+    }
+   }
+  },
+  {
+   "comment": "a stranger in the inputs adds nothing",
+   "num": 1,
+   "den": 1,
+   "units": 0,
+   "rights": {
+    "a": {
+     "credited": 200000000,
+     "claimed": 0
+    }
+   },
+   "inputs": [
+    "c",
+    "a"
+   ],
+   "minted": 200000000,
+   "after": {
+    "a": {
+     "credited": 200000000,
+     "claimed": 200000000
+    }
+   }
+  },
+  {
+   "comment": "already claimed in part",
+   "num": 1,
+   "den": 1,
+   "units": 0,
+   "rights": {
+    "a": {
+     "credited": 500000000,
+     "claimed": 400000000
+    }
+   },
+   "inputs": [
+    "a"
+   ],
+   "minted": 200000000,
+   "reject": "bad-vote-claim-exceeds-rights"
+  },
+  {
+   "comment": "ratio 3:2, units 8",
+   "num": 3,
+   "den": 2,
+   "units": 8,
+   "rights": {
+    "a": {
+     "credited": 500000001,
+     "claimed": 0
+    }
+   },
+   "inputs": [
+    "a"
+   ],
+   "minted": 750000001,
+   "after": {
+    "a": {
+     "credited": 500000001,
+     "claimed": 750000001
+    }
+   }
+  },
+  {
+   "comment": "ratio 3:2, units 8, one more",
+   "num": 3,
+   "den": 2,
+   "units": 8,
+   "rights": {
+    "a": {
+     "credited": 500000001,
+     "claimed": 0
+    }
+   },
+   "inputs": [
+    "a"
+   ],
+   "minted": 750000002,
+   "reject": "bad-vote-claim-exceeds-rights"
+  },
+  {
+   "comment": "units 0: amount not whole",
+   "num": 1,
+   "den": 1,
+   "units": 0,
+   "rights": {
+    "a": {
+     "credited": 500000000,
+     "claimed": 0
+    }
+   },
+   "inputs": [
+    "a"
+   ],
+   "minted": 100000001,
+   "reject": "bad-vote-claim-amount"
+  },
+  {
+   "comment": "no rights at all",
+   "num": 1,
+   "den": 1,
+   "units": 0,
+   "rights": {},
+   "inputs": [
+    "a"
+   ],
+   "minted": 100000000,
+   "reject": "bad-vote-claim-exceeds-rights"
+  }
+ ],
+ "vault_payloads": [
+  {
+   "id": "VPAY-006",
+   "chain": "both",
+   "input": {
+    "script": "6a13564c540102055e41434d450100000000000000",
+    "fields": {
+     "op": "topup",
+     "name": "^ACME",
+     "deposit": 1
+    }
+   },
+   "expect": {
+    "valid": true,
+    "deposit": 1,
+    "release": 0,
+    "created": 0,
+    "melted": 0
+   }
+  },
+  {
+   "id": "VPAY-007",
+   "chain": "both",
+   "input": {
+    "script": "6a13564c540102055e41434d45000052acdfb2241d",
+    "fields": {
+     "op": "topup",
+     "name": "^ACME",
+     "deposit": 2100000000000000000
+    }
+   },
+   "expect": {
+    "valid": true,
+    "deposit": 2100000000000000000,
+    "release": 0,
+    "created": 0,
+    "melted": 0
+   }
+  },
+  {
+   "id": "VPAY-009",
+   "chain": "both",
+   "input": {
+    "script": "6a1b564c540103055e41434d4500c2eb0b0000000000e1f50500000000",
+    "fields": {
+     "op": "melt",
+     "name": "^ACME",
+     "amount": 200000000,
+     "payout": 100000000
+    }
+   },
+   "expect": {
+    "valid": true,
+    "deposit": 0,
+    "release": 100000000,
+    "created": 0,
+    "melted": 200000000
+   }
+  },
+  {
+   "id": "VPAY-010",
+   "chain": "both",
+   "input": {
+    "script": "6a1b564c540103055e41434d4501000000000000000000000000000000",
+    "fields": {
+     "op": "melt",
+     "name": "^ACME",
+     "amount": 1,
+     "payout": 0
+    }
+   },
+   "expect": {
+    "valid": true,
+    "deposit": 0,
+    "release": 0,
+    "created": 0,
+    "melted": 1
+   }
+  }
+ ],
+ "vault_face": [
+  {
+   "id": "VFACE-001",
+   "chain": "both",
+   "input": {
+    "units_amount": 1,
+    "fund": 50000000000,
+    "circulating": 100000000000
+   },
+   "expect": {
+    "down": 0,
+    "up": 1
+   }
+  },
+  {
+   "id": "VFACE-002",
+   "chain": "both",
+   "input": {
+    "units_amount": 100000000000,
+    "fund": 50000000000,
+    "circulating": 100000000000
+   },
+   "expect": {
+    "down": 50000000000,
+    "up": 50000000000
+   }
+  },
+  {
+   "id": "VFACE-003",
+   "chain": "both",
+   "input": {
+    "units_amount": 99900000000,
+    "fund": 50000000000,
+    "circulating": 100000000000
+   },
+   "expect": {
+    "down": 49950000000,
+    "up": 49950000000
+   }
+  },
+  {
+   "id": "VFACE-004",
+   "chain": "both",
+   "input": {
+    "units_amount": 1,
+    "fund": 400000000,
+    "circulating": 12
+   },
+   "expect": {
+    "down": 33333333,
+    "up": 33333334
+   }
+  },
+  {
+   "id": "VFACE-005",
+   "chain": "both",
+   "input": {
+    "units_amount": 5,
+    "fund": 400000000,
+    "circulating": 12
+   },
+   "expect": {
+    "down": 166666666,
+    "up": 166666667
+   }
+  },
+  {
+   "id": "VFACE-006",
+   "chain": "both",
+   "input": {
+    "units_amount": 11,
+    "fund": 4,
+    "circulating": 12
+   },
+   "expect": {
+    "down": 3,
+    "up": 4
+   }
+  },
+  {
+   "id": "VFACE-007",
+   "chain": "both",
+   "input": {
+    "units_amount": 1,
+    "fund": 0,
+    "circulating": 12
+   },
+   "expect": {
+    "down": 0,
+    "up": 0
+   }
+  },
+  {
+   "id": "VFACE-008",
+   "chain": "both",
+   "input": {
+    "units_amount": 12,
+    "fund": 4,
+    "circulating": 12
+   },
+   "expect": {
+    "down": 4,
+    "up": 4
+   }
+  },
+  {
+   "id": "VFACE-009",
+   "chain": "both",
+   "input": {
+    "units_amount": 0,
+    "fund": 4,
+    "circulating": 12
+   },
+   "expect": {
+    "down": 0,
+    "up": 0
+   }
+  },
+  {
+   "id": "VFACE-010",
+   "chain": "both",
+   "input": {
+    "units_amount": 1,
+    "fund": 1,
+    "circulating": 3
+   },
+   "expect": {
+    "down": 0,
+    "up": 1
+   }
+  },
+  {
+   "id": "VFACE-011",
+   "chain": "both",
+   "input": {
+    "units_amount": 2100000000000000000,
+    "fund": 2100000000000000000,
+    "circulating": 2100000000000000000
+   },
+   "expect": {
+    "down": 2100000000000000000,
+    "up": 2100000000000000000
+   }
+  },
+  {
+   "id": "VFACE-012",
+   "chain": "both",
+   "input": {
+    "units_amount": 2099999999999999999,
+    "fund": 2100000000000000000,
+    "circulating": 2100000000000000000
+   },
+   "expect": {
+    "down": 2099999999999999999,
+    "up": 2099999999999999999
+   }
+  },
+  {
+   "id": "VFACE-013",
+   "chain": "both",
+   "input": {
+    "units_amount": 1,
+    "fund": 2100000000000000000,
+    "circulating": 2100000000000000000
+   },
+   "expect": {
+    "down": 1,
+    "up": 1
+   }
+  },
+  {
+   "id": "VFACE-014",
+   "chain": "both",
+   "input": {
+    "units_amount": 2100000000000000000,
+    "fund": 2100000000000000000,
+    "circulating": 1
+   },
+   "expect": {
+    "down": 2100000000000000000,
+    "up": -1
+   }
+  },
+  {
+   "id": "VFACE-015",
+   "chain": "both",
+   "input": {
+    "units_amount": 4294967296,
+    "fund": 4294967296,
+    "circulating": 3
+   },
+   "expect": {
+    "down": 4294967296,
+    "up": 6148914691236517206
+   }
+  },
+  {
+   "id": "VFACE-016",
+   "chain": "both",
+   "input": {
+    "units_amount": 1099511627776,
+    "fund": 1099511627777,
+    "circulating": 7
+   },
+   "expect": {
+    "down": 1099511627777,
+    "up": -1
+   }
+  },
+  {
+   "id": "VFACE-017",
+   "chain": "both",
+   "input": {
+    "units_amount": 3,
+    "fund": 10,
+    "circulating": 0
+   },
+   "expect": {
+    "down": 0,
+    "up": 0
+   }
+  },
+  {
+   "id": "VFACE-018",
+   "chain": "both",
+   "input": {
+    "units_amount": 1050000000000000000,
+    "fund": 2100000000000000000,
+    "circulating": 2
+   },
+   "expect": {
+    "down": 2100000000000000000,
+    "up": -1
+   }
+  },
+  {
+   "id": "VFACE-019",
+   "chain": "both",
+   "input": {
+    "units_amount": 12345678901,
+    "fund": 98765432109876,
+    "circulating": 3333333333333
+   },
+   "expect": {
+    "down": 365797893404,
+    "up": 365797893405
+   }
+  }
+ ],
+ "ballots": [
+  {
+   "name": "ballot",
+   "script": "6a2e41560102eb2b2adaa8f6e6f79a949ba43459b50df6265ddb580df0080013dcc98b37d1ec12c1ae747f6cd0d20100",
+   "proposal": null,
+   "ballot": {
+    "proposal": "ecd1378bc9dc130008f00d58db5d26f60db55934a49b949af7e6f6a8da2a2beb",
+    "snapshot_tag": "12c1ae747f6cd0d2",
+    "choice": 1
+   }
+  },
+  {
+   "name": "ballot abstain",
+   "script": "6a2e41560102eb2b2adaa8f6e6f79a949ba43459b50df6265ddb580df0080013dcc98b37d1ec12c1ae747f6cd0d2ffff",
+   "proposal": null,
+   "ballot": {
+    "proposal": "ecd1378bc9dc130008f00d58db5d26f60db55934a49b949af7e6f6a8da2a2beb",
+    "snapshot_tag": "12c1ae747f6cd0d2",
+    "choice": 65535
+   }
+  }
+ ],
+ "ballot_snapshot_block": "16a0eeb0791b6c92451fd284dd9f599e0a7dbe7f6ebea6e2d2d06c7f74aec112"
+}

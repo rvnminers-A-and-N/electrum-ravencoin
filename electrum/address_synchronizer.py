@@ -549,10 +549,47 @@ class AddressSynchronizer(Logger, EventListener):
         self.add_unverified_or_unconfirmed_tx(tx_hash, tx_height)
         self.add_transaction(tx, allow_unrelated=True)
 
-    def receive_history_callback(self, addr: str, hist, tx_fees: Dict[str, int]):
+    def is_vote_prune(self, txid: str) -> bool:
+        '''A protocol 1.14 history entry for a vote token coin the consensus pruned (VT-7): it has
+        a pseudo txid, no transaction, and spends the pruned coin at its height.'''
+        return txid in self.db.vote_prunes
+
+    def get_vote_prune(self, txid: str) -> Optional[dict]:
+        return self.db.vote_prunes.get(txid)
+
+    def _remove_vote_prune(self, txid: str):
+        info = self.db.vote_prunes.get(txid)
+        if info is None:
+            return
+        self._remove_tx_from_local_history(txid)
+        prev_hash, prev_n = info['prevout'].split(':')
+        if self.db.get_spent_outpoint(prev_hash, prev_n) == txid:
+            self.db.remove_spent_outpoint(prev_hash, prev_n)
+        self.db.remove_txi(txid)
+        self.db.remove_verified_tx(txid)
+        self.db.vote_prunes.pop(txid, None)
+
+    def _add_vote_prune(self, addr: str, txid: str, height: int, prune: dict):
+        prevout = f"{prune['tx_hash']}:{int(prune['tx_pos'])}"
+        self.db.vote_prunes[txid] = {'address': addr, 'prevout': prevout, 'asset': prune.get('asset'),
+                                     'value': int(prune.get('value') or 0), 'height': height}
+        self.db.add_txi_addr(txid, addr, prevout, int(prune.get('value') or 0), prune.get('asset'))
+        self.db.set_spent_outpoint(prune['tx_hash'], int(prune['tx_pos']), txid)
+        header = self.network.blockchain().read_header(height) if self.network else None
+        from .blockchain import hash_header
+        self.db.add_verified_tx(txid, TxMinedInfo(
+            height=height, timestamp=header.get('timestamp') if header else None,
+            txpos=10 ** 9, header_hash=hash_header(header) if header else None))  # after the block's txs
+        self._add_tx_to_local_history(txid)
+
+    def receive_history_callback(self, addr: str, hist, tx_fees: Dict[str, int], prunes: Dict[str, dict] = None):
+        prunes = prunes or {}
         with self.lock:
             old_hist = self.get_address_history(addr)
             for tx_hash, height in old_hist.items():
+                if self.is_vote_prune(tx_hash) and (tx_hash, height) not in hist:
+                    self._remove_vote_prune(tx_hash)   # a reorganisation took the pruning back
+                    continue
                 if (tx_hash, height) not in hist:
                     # make tx local
                     self.unverified_tx.pop(tx_hash, None)
@@ -563,6 +600,13 @@ class AddressSynchronizer(Logger, EventListener):
             self.db.set_addr_history(addr, hist)
 
         for tx_hash, tx_height in hist:
+            if tx_hash in prunes:
+                if not self.is_vote_prune(tx_hash):
+                    with self.lock:
+                        self._add_vote_prune(addr, tx_hash, tx_height, prunes[tx_hash])
+                continue
+            if self.is_vote_prune(tx_hash):
+                continue
             # add it in case it was previously unconfirmed
             self.add_unverified_or_unconfirmed_tx(tx_hash, tx_height)
             # if addr is new, we have to recompute txi and txo

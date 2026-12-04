@@ -606,6 +606,109 @@ class Commands:
         return await self.network.get_assetauth_address(int(num), assets.split(','))
 
     @command('n')
+    async def getvoteinfo(self, asset):
+        """Record of a vote token BASE^PART (source, snapshot and end heights, ratio, options and
+        tally addresses, pruning), protocol 1.13 server."""
+        return await self.network.get_vote_info(asset)
+
+    @command('n')
+    async def getvotetally(self, asset):
+        """Tally of a vote token: per option the amount sent to its tally address and its share,
+        cast and not cast, and the window (open, closed, final)."""
+        from .vote_vault import fetch_vote, fetch_vote_tally, vote_window_state
+        info, units, minted = await fetch_vote(self.network, asset)
+        res = await fetch_vote_tally(self.network, asset, info, minted)
+        res['state'] = vote_window_state(info, self.network.get_local_height() + 1)
+        for o in res['options']:
+            o['amount'] = str(to_decimal(o['amount']) / COIN)
+        for k in ('cast', 'minted', 'not_cast'):
+            res[k] = str(to_decimal(res[k]) / COIN)
+        return res
+
+    @command('wn')
+    async def getvoterights(self, asset, wallet: Abstract_Wallet = None):
+        """This wallet's rights in a vote token, per holder address: credited, claimed, available
+        now, snapshot coins still unspent and what a claim spending them mints (claimable)."""
+        from .vote_vault import fetch_vote, compute_vote_rights
+        info, units, _minted = await fetch_vote(self.network, asset)
+        out = {}
+        for a, r in compute_vote_rights(wallet, asset, info, units).items():
+            out[a] = {k: str(to_decimal(r[k]) / COIN) for k in ('credited', 'claimed', 'available_now', 'unspent_amount', 'claimable')}
+            out[a]['pending_claim'] = r['pending_claim']
+        return out
+
+    @command('wpn')
+    async def claimvotetokens(self, asset, to_address=None, amount=None, option=None, password=None, wallet: Abstract_Wallet = None):
+        """Claim the vote tokens this wallet's addresses have rights to (spending their snapshot
+        coins back to them). With --option, the claimed tokens are cast for that option in the
+        same transaction. Returns txid and minted."""
+        from .vote_vault import fetch_vote, make_vote_claim_tx
+        info, units, _minted = await fetch_vote(self.network, asset)
+        tx, minted = make_vote_claim_tx(wallet, asset, info, units, to_address=self._resolver(to_address, wallet),
+                                        amount=satoshis(amount) if amount is not None else None,
+                                        cast_option=int(option) if option is not None else None)
+        wallet.sign_transaction(tx, password)
+        await self.network.broadcast_transaction(tx)
+        return {'txid': tx.txid(), 'minted': str(to_decimal(minted) / COIN)}
+
+    @command('wpn')
+    async def castvotetoken(self, asset, option, amount, password=None, wallet: Abstract_Wallet = None):
+        """Cast held vote tokens for an option: a transfer to that option's tally address,
+        final once mined."""
+        from .vote_vault import fetch_vote, make_vote_cast_tx, vote_tally_address
+        info, units, _minted = await fetch_vote(self.network, asset)
+        tx = make_vote_cast_tx(wallet, asset, info, int(option), satoshis(amount))
+        wallet.sign_transaction(tx, password)
+        await self.network.broadcast_transaction(tx)
+        return {'txid': tx.txid(), 'tally_address': vote_tally_address(asset, int(option))}
+
+    @command('n')
+    async def getvaultinfo(self, asset):
+        """Escrow state of a vault asset ^NAME (fund, reserve, circulating, face value, terms) and
+        its binding proposal, protocol 1.13 server."""
+        return await self.network.get_vault_info(asset)
+
+    @command('wpn')
+    async def topupvault(self, asset, amount, password=None, wallet: Abstract_Wallet = None):
+        """Add coin to a vault's fund (anyone may): raises the face value of every unit."""
+        from .vote_vault import make_vault_topup_tx
+        tx = make_vault_topup_tx(wallet, asset, satoshis(amount))
+        wallet.sign_transaction(tx, password)
+        await self.network.broadcast_transaction(tx)
+        return {'txid': tx.txid()}
+
+    @command('wpn')
+    async def meltvault(self, asset, num, to_address=None, password=None, wallet: Abstract_Wallet = None):
+        """Melt num units of a vault asset: they leave circulation and their share of the fund
+        (face value at the next block) is paid to to_address, the fee taken from it."""
+        from .vote_vault import make_vault_melt_tx
+        info = await self.network.get_vault_info(asset)
+        if not info:
+            raise UserFacingException(f'{asset} is not a vault the server knows')
+        tx, payout = make_vault_melt_tx(wallet, asset, satoshis(num), info, to_address=self._resolver(to_address, wallet))
+        wallet.sign_transaction(tx, password)
+        await self.network.broadcast_transaction(tx)
+        return {'txid': tx.txid(), 'payout': str(to_decimal(payout) / COIN)}
+
+    @command('wpn')
+    async def votevault(self, asset, option, password=None, wallet: Abstract_Wallet = None):
+        """Vote on a vault's open binding proposal with every address of this wallet that held
+        units after its snapshot block: option is yes, no or abstain."""
+        from .vote_vault import make_vault_ballot_tx, BALLOT_YES, BALLOT_NO, BALLOT_ABSTAIN
+        choice = {'yes': BALLOT_YES, 'no': BALLOT_NO, 'abstain': BALLOT_ABSTAIN}.get(str(option))
+        if choice is None:
+            raise UserFacingException('option: yes, no or abstain')
+        info = await self.network.get_vault_info(asset)
+        prop = ((info or {}).get('proposal') or {}).get('proposal')
+        if not prop:
+            raise UserFacingException(f'{asset} has no binding proposal')
+        snap_hash = self.network.blockchain().get_hash(int(prop['snapshot_height']))
+        tx = make_vault_ballot_tx(wallet, asset, prop, snap_hash, choice)
+        wallet.sign_transaction(tx, password)
+        await self.network.broadcast_transaction(tx)
+        return {'txid': tx.txid()}
+
+    @command('n')
     async def getaddressbalance(self, address):
         """Return the balance of any address. Note: This is a walletless
         server query, results are not checked by SPV.
@@ -1528,6 +1631,9 @@ command_options = {
     'from_ccy':    (None, "Currency to convert from"),
     'to_ccy':      (None, "Currency to convert to"),
     'asset':       (None, "The asset for the transaction"),
+    'to_address':  (None, "Address that receives the claimed tokens or the payout"),
+    'amount':      (None, "Amount (default: all available)"),
+    'option':      (None, "Option number to cast for (vote tokens), or yes/no/abstain (vaults)"),
 }
 
 

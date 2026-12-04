@@ -231,3 +231,19 @@ class TestRegistrationSource(ElectrumTestCase):
         self.assertEqual({'name': '&GOLD', 'units': 0, 'field': b'', 'kind': 'mineable'}, reg)
         self.assertIsNone(registration_for_script(bytes.fromhex('6a0474657374')))
         self.assertIsNone(registration_for_script(self.MNBL[:-2]))
+
+
+class TestAssetStatusV2(ElectrumTestCase):
+    '''A protocol 1.13 server's asset status: the legacy string, then ':' and get_meta's
+    v2.state_hash (so changes of the version 2 state notify); older servers send no state hash.'''
+
+    def test_status(self):
+        import hashlib
+        from electrum.synchronizer import asset_status
+        meta = {'sats_in_circulation': 100000000000, 'divisions': 0, 'reissuable': True, 'has_ipfs': False}
+        legacy = hashlib.sha256(b'1000000000000TrueFalse').hexdigest()
+        self.assertEqual(legacy, asset_status(meta))
+        sh = 'ab' * 32
+        v2 = dict(meta, v2={'state_hash': sh})
+        self.assertEqual(hashlib.sha256(('1000000000000TrueFalse:' + sh).encode()).hexdigest(), asset_status(v2))
+        self.assertEqual(asset_status(v2), asset_status(meta, sh))

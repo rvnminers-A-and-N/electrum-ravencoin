@@ -1663,6 +1663,8 @@ class Abstract_Wallet(ABC, Logger, EventListener):
     def _get_default_label_for_txid(self, tx_hash: str) -> str:
         if self.lnworker and (label:= self.lnworker.get_label_for_txid(tx_hash)):
             return label
+        if (prune := self.adb.get_vote_prune(tx_hash)) is not None:
+            return _('Vote coins pruned') + f" ({prune.get('asset') or '?'})"
         # note: we don't deserialize tx as the history calls us for every tx, and that would be slow
         if not self.db.get_txi_addresses(tx_hash):
             # no inputs are ismine -> likely incoming payment -> concat labels of output addresses

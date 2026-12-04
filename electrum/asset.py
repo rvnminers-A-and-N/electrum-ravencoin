@@ -334,8 +334,10 @@ class AssetMemo:
         return f'{self.data.hex()}{int_to_hex(self.timestamp, 8) if self.timestamp is not None else ""}'
 
 def _validate_sats(instance, attribute, value):
-    if value <= 0:
-        raise ValueError('sats must be greater than 0!')
+    # 0 is valid for the records of assets_v2 deployments: a vote token starts with a total of 0
+    # (VR-9 of the vote token spec) and a mineable asset before its first payout.
+    if value < 0:
+        raise ValueError('sats must not be negative!')
 
 def _validate_divisions(instance, attribute, value):
     if value < 0 or value > 8:
@@ -356,14 +358,17 @@ class StrictAssetMetadata(StoredObject):
             return None
         return base_encode(self.associated_data, base=58)
     
-    def status(self) -> Optional[str]:
-        """ Returns the asset status as a hex string """
+    def status(self, state_hash: Optional[str] = None) -> Optional[str]:
+        """ Returns the asset status as a hex string. state_hash: the v2 state hash a protocol
+        1.13 server adds to get_meta (its status covers the version 2 state too). """
         h = ''.join([str(self.sats_in_circulation), 
                      str(self.divisions),
                      str(self.reissuable),
                      str(self.associated_data is not None)])
         if self.associated_data is not None:
             h += self.associated_data_as_ipfs()
+        if state_hash:
+            h += ':' + state_hash
 
         return hashlib.sha256(h.encode('ascii')).digest().hex()
 
@@ -762,7 +767,8 @@ def base_script_of(scriptpubkey: bytes) -> Optional[bytes]:
 def registration_for_script(scriptpubkey: bytes) -> Optional[dict]:
     '''The registration an OP_RETURN output makes (assets_v2 deployments), or None.
 
-    {'name': str, 'units': int, 'field': bytes (metadata/document hash or b''), 'kind': str}
+    {'name': str, 'units': int or None, 'field': bytes (metadata/document hash or b''), 'kind': str,
+     'reissuable': bool (vaults only)}
     for a mineable registration (MNBL), a vote token registration (VTKN) or the mint of a vault
     asset (VLT op 1). These records have no asset output; wallets verify their source here.
     '''
@@ -779,8 +785,14 @@ def registration_for_script(scriptpubkey: bytes) -> Optional[dict]:
             return {'name': r['name'].decode('ascii'), 'units': r['units'], 'field': r['document'] or b'', 'kind': 'vote_token'}
         if payload[:3] == av2.MAGIC_VAULT:
             r = av2.parse_vault(payload)
-            if r['op'] == 1:
-                return {'name': r['name'].decode('ascii'), 'units': r['units'], 'field': r['metadata'] or b'', 'kind': 'vault'}
+            # A vault's record is reissuable while its remintable flag is set (the node's
+            # nReissuable); a REMINT may clear the flag, raise the units (ff: unchanged) or set a
+            # new hash, so it can be the source of the record too.
+            if r['op'] in (1, 5):
+                return {'name': r['name'].decode('ascii'),
+                        'units': None if r['units'] == 0xff else r['units'],
+                        'field': r['metadata'] or b'', 'kind': 'vault',
+                        'reissuable': bool(r['flags'] & 1)}
     except (av2.AssetV2Error, UnicodeDecodeError):
         return None
     return None

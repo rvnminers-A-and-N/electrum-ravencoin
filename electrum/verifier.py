@@ -509,16 +509,18 @@ class SPV(NetworkJobOnDefaultServer):
             registration = registration_for_script(tx.outputs()[source_idx].scriptpubkey)
             if registration is not None:
                 # assets_v2 deployments: a mineable asset, vote token or vault asset is created
-                # by an OP_RETURN registration; its record starts with these units, nothing
-                # reissuable, and the registration's hash if it has the legacy form.
+                # by an OP_RETURN registration; its record has these units, is not reissuable
+                # (a vault: while its remintable flag is set), and the registration's hash if it
+                # has the legacy form. A vault REMINT without a new hash keeps the earlier one.
                 field = registration['field']
                 if registration['name'] != asset:
                     raise AssetException('Not our asset!(5)')
-                if registration['units'] != metadata.divisions and not divisions_source:
+                if registration['units'] is not None and registration['units'] != metadata.divisions and not divisions_source:
                     raise AssetException('Bad divisions! (5)')
-                if metadata.reissuable:
+                if bool(metadata.reissuable) != registration.get('reissuable', False):
                     raise AssetException('Bad reissuable (5)')
-                if (field if len(field) == 34 else None) != metadata.associated_data and not associated_data_source:
+                keeps_hash = registration['kind'] == 'vault' and not field and associated_data_source is None
+                if not keeps_hash and (field if len(field) == 34 else None) != metadata.associated_data and not associated_data_source:
                     raise AssetException('Bad associated data! (5)')
             elif not isinstance(asset_info, MetadataAssetVoutInformation):
                 if not isinstance(asset_info, OwnerAssetVoutInformation):

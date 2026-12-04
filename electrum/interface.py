@@ -1044,6 +1044,25 @@ class Interface(Logger):
             raise RequestCorrupted(f"received tx does not match expected txid {tx_hash} (got {tx.txid()})")
         return raw
 
+    def _check_vote_prune_entry(self, tx_item: dict) -> None:
+        '''A protocol 1.14 entry for a vote coin VT-7 pruned: its tx_hash must be the pseudo txid
+        sha256d(tag || coin txid || index || height) of the coin it names, at a mined height.'''
+        pv = getattr(self, 'protocol_version', None)
+        if not pv or util.versiontuple(pv) < util.versiontuple(version.PROTOCOL_VERSION_VOTE_PRUNE):
+            raise RequestCorrupted('vote_prune entry from a server below protocol 1.14')
+        p = tx_item['vote_prune']
+        if not isinstance(p, dict):
+            raise RequestCorrupted('vote_prune is not an object')
+        assert_hash256_str(p.get('tx_hash'))
+        assert_non_negative_integer(p.get('tx_pos'))
+        assert_non_negative_integer(p.get('value', 0))
+        height = tx_item['height']
+        if height <= 0:
+            raise RequestCorrupted('vote_prune entry not at a mined height')
+        from .assets_v2 import vote_prune_txid
+        if vote_prune_txid(p['tx_hash'], p['tx_pos'], height) != tx_item['tx_hash']:
+            raise RequestCorrupted('vote_prune entry with a wrong pseudo txid')
+
     async def get_history_for_scripthash(self, sh: str) -> List[dict]:
         if not is_hash256_str(sh):
             raise Exception(f"{repr(sh)} is not a scripthash")
@@ -1066,6 +1085,8 @@ class Interface(Logger):
                 if height < prev_height:
                     raise RequestCorrupted(f'heights of confirmed txs must be in increasing order')
                 prev_height = height
+            if 'vote_prune' in tx_item:
+                self._check_vote_prune_entry(tx_item)
         hashes = set(map(lambda item: item['tx_hash'], res))
         if len(hashes) != len(res):
             # Either server is sending garbage... or maybe if server is race-prone
@@ -1232,6 +1253,23 @@ class Interface(Logger):
     async def get_vote_info(self, asset: str) -> Optional[dict]:
         assert isinstance(asset, str)
         return await self._v2_request('blockchain.asset.vote.get_info', [asset])
+
+    async def get_vault_info(self, asset: str) -> Optional[dict]:
+        '''Escrow state of a vault asset ^NAME settled to the tip, and its binding proposal.'''
+        assert isinstance(asset, str)
+        return await self._v2_request('blockchain.asset.vault.get_info', [asset])
+
+    async def get_asset_balance_for_scripthash(self, sh: str, asset: str) -> dict:
+        '''{'confirmed', 'unconfirmed'} of one asset at a script (a vote tally address, say).'''
+        if not is_hash256_str(sh):
+            raise Exception(f"{repr(sh)} is not a scripthash")
+        assert isinstance(asset, str)
+        res = await self.session.send_request('blockchain.scripthash.get_balance', [sh, asset])
+        assert_dict_contains_field(res, field_name='confirmed')
+        assert_dict_contains_field(res, field_name='unconfirmed')
+        assert_non_negative_integer(res['confirmed'])
+        assert_integer(res['unconfirmed'])
+        return res
 
     async def get_assetauth_address(self, nrequired: int, owner_assets: list) -> dict:
         return await self._v2_request('blockchain.assetauth.address', [nrequired, owner_assets])

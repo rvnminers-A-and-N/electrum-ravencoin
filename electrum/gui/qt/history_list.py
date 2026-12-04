@@ -890,6 +890,13 @@ class HistoryList(MyTreeView, AcceptFileDragDrop):
                 self.main_window.show_lightning_transaction(tx_item)
             return
         tx_hash = tx_item["txid"]
+        if (prune := self.wallet.adb.get_vote_prune(tx_hash)) is not None:
+            self.main_window.show_message(
+                _('Vote coins pruned') + '\n\n' + _('The vote of {} has ended: from block {} the consensus removes its '
+                  'token coins (no transaction). This entry spends {} of them, coin {}.').format(
+                    prune.get('asset'), prune.get('height'), self.main_window.format_amount(prune.get('value') or 0),
+                    prune.get('prevout')))
+            return
         tx = self.wallet.adb.get_transaction(tx_hash)
         if not tx:
             return

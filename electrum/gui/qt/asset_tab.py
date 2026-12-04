@@ -21,6 +21,7 @@ from .asset_management_panel import CreateAssetPanel, ReissueAssetPanel
 from .asset_qualifier_tag_panel import QualifierAssetPanel
 from .asset_freeze_tag_panel import ViewFreezePanel
 from .asset_broadcast_panel import MakeBroadcastPanel
+from .asset_vote_vault_panel import VoteTokenPanel, VaultPanel
 
 if TYPE_CHECKING:
     from .main_window import ElectrumWindow
@@ -74,6 +75,10 @@ class AssetTab(QWidget, MessageBoxMixin, Logger):
             self.broadcast_tab.setAlignment(Qt.AlignCenter)
         else:
             self.broadcast_tab = MakeBroadcastPanel(self)
+
+        # Vote tokens and vault assets (protocol 1.13 server); read-only in watch-only wallets.
+        self.vote_tab = VoteTokenPanel(self)
+        self.vault_tab = VaultPanel(self)
 
         menu = MyMenu(window.config)
         menu.addConfig(
@@ -162,6 +167,8 @@ class AssetTab(QWidget, MessageBoxMixin, Logger):
             tabs.addTab(
                 self.broadcast_tab, read_QIcon("broadcast_send.png"), _("Broadcast")
             )
+            tabs.addTab(self.vote_tab, read_QIcon("tab_history.png"), _("Votes"))
+            tabs.addTab(self.vault_tab, read_QIcon("lock.png"), _("Vaults"))
 
             tabs.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
 

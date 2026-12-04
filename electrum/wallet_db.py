@@ -1019,6 +1019,8 @@ class WalletDB(JsonDB):
         self.spent_outpoints = self.get_dict('spent_outpoints')  # txid -> output_index -> next_txid
         self.history = self.get_dict('addr_history')             # address -> list of (txid, height)
         self.verified_tx = self.get_dict('verified_tx3')         # txid -> (height, timestamp, txpos, header_hash)
+        # protocol 1.14: pseudo txid of a pruned vote coin -> {address, prevout, asset, value, height}
+        self.vote_prunes = self.get_dict('vote_prunes')
         self.tx_fees = self.get_dict('tx_fees')                  # type: Dict[str, TxFeesValue]
         # scripthash -> set of (outpoint, value)
         self._prevouts_by_scripthash = self.get_dict('prevouts_by_scripthash')  # type: Dict[str, Set[Tuple[str, int]]]
@@ -1043,6 +1045,7 @@ class WalletDB(JsonDB):
         self.transactions.clear()
         self.history.clear()
         self.verified_tx.clear()
+        self.vote_prunes.clear()
         self.tx_fees.clear()
         self._prevouts_by_scripthash.clear()
 

@@ -1203,6 +1203,20 @@ class Network(Logger, NetworkRetryManager[ServerAddr]):
 
     @best_effort_reliable
     @catch_server_exceptions
+    async def get_vault_info(self, asset: str) -> Optional[Dict]:
+        if self.interface is None:
+            raise RequestTimedOut()
+        return await self.interface.get_vault_info(asset)
+
+    @best_effort_reliable
+    @catch_server_exceptions
+    async def get_asset_balance_for_scripthash(self, sh: str, asset: str) -> Dict:
+        if self.interface is None:
+            raise RequestTimedOut()
+        return await self.interface.get_asset_balance_for_scripthash(sh, asset)
+
+    @best_effort_reliable
+    @catch_server_exceptions
     async def get_assetauth_address(self, nrequired: int, owner_assets: list) -> Dict:
         if self.interface is None:
             raise RequestTimedOut()

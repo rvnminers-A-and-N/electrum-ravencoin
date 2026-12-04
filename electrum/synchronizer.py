@@ -56,11 +56,16 @@ def history_status(h):
     return hashlib.sha256(status.encode('ascii')).digest().hex()
 
 
-def asset_status(asset_data):
+def asset_status(asset_data, state_hash: Optional[str] = None):
+    """Status of an asset as the server computes it. A protocol 1.13 server appends ':' and the
+    version 2 state hash (get_meta's v2.state_hash), so that changes of the v2 record and of
+    vote and vault state notify; older servers have no state hash."""
     if not asset_data:
         return None
     if isinstance(asset_data, StrictAssetMetadata):
-        return asset_data.status()
+        return asset_data.status(state_hash)
+    if state_hash is None:
+        state_hash = (asset_data.get('v2') or {}).get('state_hash')
 
     sat_amount = asset_data['sats_in_circulation']
     div_amt = asset_data['divisions']
@@ -70,6 +75,8 @@ def asset_status(asset_data):
     h = ''.join([str(sat_amount), str(div_amt), str(reissuable), str(has_ipfs)])
     if has_ipfs:
         h += asset_data['ipfs']
+    if state_hash:
+        h += ':' + state_hash
 
     return hashlib.sha256(h.encode('ascii')).digest().hex()
 
@@ -760,7 +767,7 @@ class Synchronizer(SynchronizerBase):
     async def _on_asset_status(self, asset, status):
         try:
             metadata = self.adb.get_metadata_for_synchronizer(asset)
-            if asset_status(metadata) == status:
+            if asset_status(metadata, (self.adb.get_asset_v2(asset) or {}).get('state_hash')) == status:
                 return
             if (asset, status) in self.requested_asset_metadata:
                 return
@@ -816,6 +823,8 @@ class Synchronizer(SynchronizerBase):
         self._requests_answered += 1
         self.logger.info(f"receiving history {addr} {len(result)}")
         hist = list(map(lambda item: (item['tx_hash'], item['height']), result))
+        # protocol 1.14: pruned vote coins (no transaction to fetch or verify)
+        prunes = {item['tx_hash']: item['vote_prune'] for item in result if item.get('vote_prune')}
         # tx_fees
         tx_fees = [(item['tx_hash'], item.get('fee')) for item in result]
         tx_fees = dict(filter(lambda x:x[1] is not None, tx_fees))
@@ -833,9 +842,9 @@ class Synchronizer(SynchronizerBase):
         else:
             self._stale_histories.pop(addr, asyncio.Future()).cancel()
             # Store received history
-            self.adb.receive_history_callback(addr, hist, tx_fees)
+            self.adb.receive_history_callback(addr, hist, tx_fees, prunes)
             # Request transactions we don't have
-            await self._request_missing_txs(hist)
+            await self._request_missing_txs([x for x in hist if x[0] not in prunes and not self.adb.is_vote_prune(x[0])])
 
         # Remove request; this allows up_to_date to be True
         self.requested_histories.discard((addr, status))
