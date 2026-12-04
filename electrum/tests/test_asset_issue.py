@@ -128,7 +128,7 @@ class TestAssetIssueScripts(ElectrumTestCase):
         self.assertEqual('ACME', info.asset)
         r = v2_script(addr, b'R', av2.encode_update(av2.UPDATE_REMINT, 'ACME', amount=5 * 10 ** 8, reissuable=True,
                                                      remintable=True))
-        self.assertEqual(av2.UPDATE_REMINT, av2.parse_update(av2.parse_envelope(r, b'rvn')[2])['op'])
+        self.assertEqual(av2.UPDATE_REMINT, av2.parse_update(av2.parse_envelope(r, constants.net.ASSET_PREFIX)[2])['op'])
 
     def test_burn_addresses(self):
         b = burn_addresses()
