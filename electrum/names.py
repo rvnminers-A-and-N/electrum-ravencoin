@@ -345,7 +345,10 @@ async def verify_resolution(network, res: dict) -> List[str]:
 
 async def resolve(network, name: str, *, verify: bool = True) -> dict:
     canonical = parse_name(name)
-    res = await network.name_resolve(canonical)
+    try:
+        res = await network.name_resolve(canonical)
+    except Exception as e:
+        raise _not_registered_error(canonical, e) from e
     res = dict(res)
     if verify:
         problems = await verify_resolution(network, res)
@@ -353,6 +356,29 @@ async def resolve(network, name: str, *, verify: bool = True) -> dict:
         if problems:
             res['warnings'] = list(res.get('warnings') or []) + ['Not confirmed by the wallet: ' + p for p in problems]
     return res
+
+
+def _not_registered_error(canonical: str, e: Exception) -> Exception:
+    '''The server's "Name not registered" error, rebuilt from checked parts only (its text is untrusted):
+    the look-alikes it names are kept if they are names and do look like this one.'''
+    from .network import UntrustedServerReturnedError
+    orig = getattr(e, 'original_exception', None) if isinstance(e, UntrustedServerReturnedError) else None
+    text = str(getattr(orig, 'message', '') or '')
+    if not text.startswith('Name not registered'):
+        return e
+    look = []
+    if '(registered names that look alike: ' in text:
+        for part in text.split('(registered names that look alike: ', 1)[1].rstrip(')').split(','):
+            try:
+                n = parse_name(part.strip())
+            except Exception:
+                continue
+            if are_confusable(n.split('.')[0], canonical.split('.')[0]) and n != canonical:
+                look.append(n)
+    msg = f'Name not registered: {canonical}'
+    if look:
+        msg += f' (registered names that look alike: {", ".join(look[:10])})'
+    return NameError_(msg)
 
 
 def confirm_text(res: dict) -> str:
