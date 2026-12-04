@@ -270,6 +270,15 @@ class PaymentIdentifier(Logger):
             self.spk = scriptpubkey
             self.spk_is_address = is_address
             self.set_state(PaymentIdentifierState.AVAILABLE)
+        elif self._looks_like_name(text):
+            from . import names
+            self._type = PaymentIdentifierType.NAME
+            try:
+                self.name_text = names.parse_name(text)
+                self.set_state(PaymentIdentifierState.NEED_RESOLVE)
+            except names.NameError_ as e:
+                self.error = str(e)
+                self.set_state(PaymentIdentifierState.INVALID)
         elif self.contacts and (contact := self.contacts.by_name(text)):
             if contact['type'] == 'address':
                 self._type = PaymentIdentifierType.BIP21
@@ -282,15 +291,6 @@ class PaymentIdentifier(Logger):
                 self._type = PaymentIdentifierType.EMAILLIKE
                 self.emaillike = contact['address']
                 self.set_state(PaymentIdentifierState.NEED_RESOLVE)
-        elif self._looks_like_name(text):
-            from . import names
-            self._type = PaymentIdentifierType.NAME
-            try:
-                self.name_text = names.parse_name(text)
-                self.set_state(PaymentIdentifierState.NEED_RESOLVE)
-            except names.NameError_ as e:
-                self.error = str(e)
-                self.set_state(PaymentIdentifierState.INVALID)
         elif re.match(RE_EMAIL, text):
             self._type = PaymentIdentifierType.EMAILLIKE
             self.emaillike = text
@@ -516,6 +516,8 @@ class PaymentIdentifier(Logger):
             return asset
         elif self.bip21:
             return self.bip21.get('asset', None)
+        elif self.name_text:
+            return self.default_asset
         else:
             raise Exception('Bad type')
 

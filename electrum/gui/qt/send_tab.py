@@ -546,7 +546,8 @@ class SendTab(QWidget, MessageBoxMixin, Logger):
         
         lock_recipient = pi.type in [PaymentIdentifierType.LNURLP, PaymentIdentifierType.LNADDR,
                                      PaymentIdentifierType.OPENALIAS, PaymentIdentifierType.BIP70,
-                                     PaymentIdentifierType.BIP21, PaymentIdentifierType.BOLT11] and not pi.need_resolve()
+                                     PaymentIdentifierType.BIP21, PaymentIdentifierType.BOLT11,
+                                     PaymentIdentifierType.NAME] and not pi.need_resolve()
         lock_amount = pi.is_amount_locked()
         lock_max = lock_amount or pi.type not in [PaymentIdentifierType.SPK, PaymentIdentifierType.BIP21]
 
