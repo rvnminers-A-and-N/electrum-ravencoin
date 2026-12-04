@@ -8,7 +8,8 @@ from aiohttp import web
 
 from electrum import constants
 from electrum.plugins.rvnlight.rvnlight import (BuyerdClient, BuyerdError, TERMINAL_STATES, buyerd_config,
-                                                chain_of_wallet, parse_sse, read_token)
+                                                chain_of_wallet, parse_sse, read_token, resolve_receive_address,
+                                                toll_line)
 
 from . import ElectrumTestCase
 
@@ -189,11 +190,39 @@ class TestRvnLightWallet(ElectrumTestCase):
         chain = 'evrmore' if constants.net.__name__.startswith('Evrmore') else 'ravencoin'
         self.assertEqual({'chain': chain, 'network': 'testnet'}, chain_of_wallet())
         nets = {n.NET_NAME: n for n in constants.NETS_LIST}
-        for name in ('mainnet', 'testnet', 'regtest'):
-            self.assertEqual(name, chain_of_wallet(nets[name])['network'])
-        if 'devnet' in nets:
-            with self.assertRaises(BuyerdError):  # buyerd has no devnet yet
-                chain_of_wallet(nets['devnet'])
+        for name in ('mainnet', 'testnet', 'regtest', 'devnet'):
+            if name in nets:
+                self.assertEqual(name, chain_of_wallet(nets[name])['network'])
+
+    def test_toll_line(self):
+        q = {'total_sats': 2526, 'toll_sats': 100_000_000, 'toll_price_sats': 250, 'toll_per_unit': '0.1',
+             'toll_address': 'mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq'}
+        self.assertEqual((None, False), toll_line({'total_sats': 1}, 'RVN'))
+        text, blocked = toll_line(dict(q, toll_verified=True), 'RVN')
+        self.assertFalse(blocked)
+        self.assertIn('Toll: 1 RVN to mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq (0.1 RVN per unit)', text)
+        self.assertIn('250 sats', text)
+        self.assertNotIn('unverified', text)
+        text, blocked = toll_line(dict(q, toll_verified=None), 'RVN')
+        self.assertFalse(blocked)
+        self.assertIn('toll unverified', text)
+        text, blocked = toll_line(dict(q, toll_verified=False), 'RVN')
+        self.assertTrue(blocked)
+
+    async def test_receive_address_resolves_names(self):
+        addr = 'mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq'
+
+        class Net:
+            async def name_resolve(self, name):
+                if name == 'alice@pay':
+                    return {'address': addr}
+                raise Exception('not found')
+        self.assertEqual(addr, await resolve_receive_address(None, addr))
+        self.assertEqual(addr, await resolve_receive_address(Net(), 'alice@pay'))
+        with self.assertRaises(BuyerdError):
+            await resolve_receive_address(Net(), 'nobody')
+        with self.assertRaises(BuyerdError):
+            await resolve_receive_address(None, 'alice@pay')
 
     def test_buyerd_config(self):
         from electrum.interface import ServerAddr

@@ -15,7 +15,7 @@ from electrum.util import get_asyncio_loop
 from electrum.gui.qt.qrcodewidget import QRCodeWidget
 from electrum.gui.qt.util import (Buttons, CloseButton, EnterButton, WindowModalDialog, WWLabel)
 
-from .rvnlight import (BuyerdError, RvnLightPlugin, STATE_TEXT, TERMINAL_STATES, chain_of_wallet)
+from .rvnlight import (BuyerdError, RvnLightPlugin, STATE_TEXT, TERMINAL_STATES, chain_of_wallet, format_coin, toll_line)
 
 if TYPE_CHECKING:
     from electrum.gui.qt.main_window import ElectrumWindow
@@ -175,9 +175,10 @@ class SwapDialog(WindowModalDialog):
     def _show_quote(self, q):
         self.quote = q
         what = q.get('asset') or self.wallet_coin()
+        toll, blocked = toll_line(q, self.wallet_coin())
         self.quote_label.setText(_('{amount} {what} for {sats} sats in total (swap service fee and sweep fee included).')
-                                 .format(amount=q['amount'], what=what, sats=q['total_sats']))
-        self.buy_button.setEnabled(True)
+                                 .format(amount=q['amount'], what=what, sats=q['total_sats']) + ('\n' + toll if toll else ''))
+        self.buy_button.setEnabled(not blocked)
         self.status.setText('')
 
     # ---- swap
@@ -185,8 +186,13 @@ class SwapDialog(WindowModalDialog):
         if not self.quote:
             return
         q = self.quote
+        toll, blocked = toll_line(q, self.wallet_coin())
+        if blocked:
+            self.status.setText(toll)
+            return
         if not self.question(_('Pay {} sats over Lightning for {} {}? The purchase goes to an address of this wallet.')
-                             .format(q['total_sats'], q['amount'], q.get('asset') or self.wallet_coin())):
+                             .format(q['total_sats'], q['amount'], q.get('asset') or self.wallet_coin())
+                             + ('\n\n' + toll if toll else '')):
             return
         self.buy_button.setEnabled(False)
         self.status.setText(STATE_TEXT['taking'])
@@ -212,6 +218,9 @@ class SwapDialog(WindowModalDialog):
     def _progress(self, rec):
         st = rec.get('state', '')
         text = STATE_TEXT.get(st, st)
+        if rec.get('toll_sats'):
+            text += ' ' + _('(toll {} {} to {})').format(format_coin(int(rec['toll_sats'])), self.wallet_coin(),
+                                                         rec.get('toll_address') or '?')
         if st == 'swept' and rec.get('sweep_txid'):
             text += f" ({rec['sweep_txid']})"
         if st == 'failed' and rec.get('error'):

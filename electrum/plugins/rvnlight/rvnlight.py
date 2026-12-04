@@ -7,11 +7,12 @@ the plugin that do not depend on a GUI.
 import asyncio
 import json
 import os
-from typing import Any, AsyncIterator, Dict, List, Optional, TYPE_CHECKING
+from decimal import Decimal
+from typing import Any, AsyncIterator, Dict, List, Optional, Tuple, TYPE_CHECKING
 
 import aiohttp
 
-from electrum import constants
+from electrum import bitcoin, constants
 from electrum.i18n import _
 from electrum.plugin import BasePlugin
 from electrum.util import log_exceptions
@@ -22,6 +23,7 @@ if TYPE_CHECKING:
 
 API_VERSION = 1
 DEFAULT_URL = 'http://127.0.0.1:7857'
+COIN = 100_000_000
 TERMINAL_STATES = ('completed', 'expired', 'failed')
 STATES = ('taking', 'invoice', 'funded', 'swept') + TERMINAL_STATES
 # what the user sees for each state (contract v1, "States")
@@ -34,8 +36,8 @@ STATE_TEXT = {
     'expired': _('Not completed, payment returned'),
     'failed': _('Failed'),
 }
-# buyerd network names for this wallet's networks; devnet has none yet
-NETWORKS = {'mainnet': 'mainnet', 'testnet': 'testnet', 'regtest': 'regtest'}
+# buyerd network names for this wallet's networks
+NETWORKS = {'mainnet': 'mainnet', 'testnet': 'testnet', 'regtest': 'regtest', 'devnet': 'devnet'}
 
 
 class BuyerdError(Exception):
@@ -55,6 +57,45 @@ def chain_of_wallet(net=None) -> Dict[str, str]:
     if network is None:
         raise BuyerdError(0, _('Lightning swaps are not available on {}').format(net.NET_NAME))
     return {'chain': chain, 'network': network}
+
+
+def toll_line(q: Dict, coin: str) -> Tuple[Optional[str], bool]:
+    """(text, blocked) for a quote of a tolled asset: the seller pays the toll on chain and the price includes it.
+    toll_verified false (the server's terms differ from the seller's) blocks the purchase; null shows
+    "toll unverified". (None, False) when the quote has no toll."""
+    sats = q.get('toll_sats')
+    if not sats:
+        return None, False
+    text = _('Toll: {toll} {coin} to {addr} ({per} {coin} per unit), paid by the seller and included in the price '
+             '({price} sats)').format(toll=format_coin(int(sats)), coin=coin, addr=q.get('toll_address') or '?',
+                                      per=q.get('toll_per_unit'), price=q.get('toll_price_sats'))
+    v = q.get('toll_verified')
+    if v is False:
+        return text + '. ' + _("The toll does not match the asset's toll on the chain: not buying."), True
+    if v is None:
+        return text + ' (' + _('toll unverified') + ')', False
+    return text, False
+
+
+def format_coin(sats: int) -> str:
+    s = f'{Decimal(sats) / COIN:f}'
+    return s.rstrip('0').rstrip('.') if '.' in s else s
+
+
+async def resolve_receive_address(network, target: str) -> str:
+    """buyerd takes only an address: a name is resolved through the server first."""
+    if bitcoin.is_address(target):
+        return target
+    if network is None:
+        raise BuyerdError(0, _('{} is not an address and there is no server to resolve it').format(target))
+    try:
+        res = await network.name_resolve(target)
+    except Exception as e:
+        raise BuyerdError(0, _('{} is not an address and does not resolve: {}').format(target, e)) from e
+    addr = (res or {}).get('address')
+    if not addr or not bitcoin.is_address(addr):
+        raise BuyerdError(0, _('{} does not resolve to an address').format(target))
+    return addr
 
 
 def electrum_backend(server) -> str:
@@ -242,11 +283,11 @@ class RvnLightPlugin(BasePlugin):
 
     @log_exceptions
     async def buy(self, wallet: 'Abstract_Wallet', offer_id: str, amount, confirmed_total_sats: int,
-                  label: str = '', pay: str = 'external') -> Dict:
-        """Create a swap to a fresh address of this wallet; refused by the daemon if the price moved above
-        what the user confirmed."""
+                  label: str = '', pay: str = 'external', receive_to: str = None, network=None) -> Dict:
+        """Create a swap to a fresh address of this wallet (or receive_to, an address or a name resolved to
+        one); refused by the daemon if the price moved above what the user confirmed."""
         c = chain_of_wallet()
-        addr = self.receive_address(wallet)
+        addr = await resolve_receive_address(network, receive_to) if receive_to else self.receive_address(wallet)
         rec = await self.client().create_swap(c['chain'], c['network'], offer_id, amount, addr,
                                               int(confirmed_total_sats), label=label or 'Lightning swap', pay=pay)
         wallet.set_label(addr, label or _('Lightning swap'))
