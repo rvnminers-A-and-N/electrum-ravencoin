@@ -1281,6 +1281,16 @@ class Interface(Logger):
                             f'(protocol {getattr(self, "protocol_version", None)}, needs {version.PROTOCOL_VERSION_ROUND4})')
         return await self.session.send_request(method, params)
 
+    async def get_deployments(self) -> dict:
+        '''blockchain.deployments (1.15): first active height of each assets_v2 deployment, or None.'''
+        res = await self._r4_request('blockchain.deployments', [])
+        if not isinstance(res, dict):
+            raise RequestCorrupted('blockchain.deployments: not an object')
+        for k, v in res.items():
+            if v is not None:
+                assert_non_negative_integer(v)
+        return res
+
     async def name_resolve(self, name: str) -> dict:
         assert isinstance(name, str)
         res = await self._r4_request('blockchain.name.resolve', [name])

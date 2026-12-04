@@ -906,30 +906,79 @@ class Commands:
             b['mine'] = any(wallet.is_mine(a) for a in b.get('holders') or [])
         return res
 
+    async def _deployments(self) -> dict:
+        try:
+            return await self.network.get_deployments() or {}
+        except Exception:
+            return {}
+
     @command('n')
     async def tallyvote(self, proposal, ballots=None):
         """The count of a proposal (the node's auditvote, through the server): every vote with its
-        weight and status, the result and tally_hash. ballots: signed ballots, JSON list."""
+        weight and status, the result and tally_hash. ballots: signed ballots, JSON list. When the
+        reply carries the tally text, the wallet checks its hash and that its first line names the
+        proposal's payload version ("assetvote-tally 2" for version 2): "checked"."""
+        from . import asset_vote_count as avc
         if isinstance(ballots, str):
             ballots = json.loads(ballots)
-        return await self.network.voting_get_tally(proposal, ballots or [])
+        res = await self.network.voting_get_tally(proposal, ballots or [])
+        text = res.get('text') if isinstance(res, dict) else None
+        if text:
+            prop = await self.network.voting_get_proposal(proposal)
+            ok = (not res.get('tally_hash') or avc.tally_hash(text) == res['tally_hash']) and \
+                avc.tally_version(text) == int(prop.get('version', 1))
+            if not ok:
+                raise UserFacingException('the server\'s tally text does not match its hash or the proposal\'s version')
+            res['checked'] = True
+        return res
 
     @command('wpn')
     async def castvote(self, proposal, choice, addresses=None, password=None, wallet: Abstract_Wallet = None):
         """Vote on a proposal with ballots on the chain: one transaction signed (ALL) by every
-        address of this wallet that held the asset after the snapshot block (or the given ones).
-        choice: the option number from 0, "abstain", or for approval votes a list of options."""
+        key-hash and script-hash address of this wallet that held the asset after the snapshot block
+        (or the given ones). In a version 2 proposal each token-controlled address the wallet can move
+        (it holds enough of its tokens) votes too, with a transaction of its own that spends a coin of
+        the address back to it; the token holders cast the same ballot in it. The ballot has the
+        proposal's version. choice: the option number from 0, "abstain", or for approval votes a list
+        of options. Returns txid (key holders), holders, choice, version and token_controlled
+        [{"address", "txid"}]."""
         from . import asset_voting as av
         prop = await self.network.voting_get_proposal(proposal)
         if prop.get('status') not in ('pending', 'open'):
             raise UserFacingException(f'the proposal is {prop.get("status")}')
         c = _vote_choice(prop, choice)
+        version = int(prop.get('version', 1))
         snap = self.network.blockchain().get_hash(int(prop['snapshot_height']))
         addrs = addresses.split(',') if isinstance(addresses, str) else addresses
-        tx, holders = av.make_cast_tx(wallet, prop, snap, c, addresses=addrs)
-        wallet.sign_transaction(tx, password)
-        await self.network.broadcast_transaction(tx)
-        return {'txid': tx.txid(), 'holders': holders, 'choice': c}
+        v2h = (await self._deployments()).get('assets_v2') if version >= 2 else None
+        if addrs:
+            holders = list(addrs)
+        else:
+            holders = av.holders_at_snapshot(wallet, prop['asset_name'], int(prop['snapshot_height']), version=version,
+                                             assets_v2_height=v2h)
+        auth = [a for a in holders if av.is_token_controlled(a)]
+        keys = [a for a in holders if a not in auth]
+        if auth and version < 2:
+            raise UserFacingException('token-controlled addresses vote only in version 2 proposals')
+        if not holders:
+            raise UserFacingException(f'none of this wallet\'s addresses held {prop["asset_name"]} after block '
+                                      f'{prop["snapshot_height"]}')
+        res = {'holders': holders, 'choice': c, 'version': version}
+        if keys:
+            tx, _h = av.make_cast_tx(wallet, prop, snap, c, addresses=keys)
+            wallet.sign_transaction(tx, password)
+            await self.network.broadcast_transaction(tx)
+            res['txid'] = tx.txid()
+        res['token_controlled'] = []
+        for a in auth:
+            tx = av.make_auth_ballot_tx(wallet, prop, snap, c, a)
+            wallet.sign_transaction(tx, password, allow_assetauth=True)
+            if not tx.is_complete():
+                raise UserFacingException(f'{a}: this wallet can\'t sign for enough of its tokens (co-holders sign '
+                                          'with createassetauthtx and the ballot data)')
+            await self.network.broadcast_transaction(tx)
+            res['token_controlled'].append({'address': a, 'txid': tx.txid()})
+        return res
 
     @command('wp')
     async def signvoteballot(self, proposal, choice, address, sequence=0, snapshot_hash=None, password=None, wallet: Abstract_Wallet = None):
@@ -943,20 +992,31 @@ class Commands:
 
     @command('wpn')
     async def createvoteproposal(self, asset_name, document_hash, options, end_height=None, snapshot_height=None,
-                                 quorum=1000, threshold=5000, approval=False, signed_ballots=False,
+                                 quorum=1000, threshold=5000, approval=False, signed_ballots=False, payload_version=None,
                                  password=None, wallet: Abstract_Wallet = None):
         """Make a proposal (official when this wallet holds the owner token, which goes back to its
         address). Defaults as the node: snapshot at the tip, 43200 blocks of voting, quorum 10%%,
-        threshold 50%% (in 1/10000)."""
+        threshold 50%% (in 1/10000), payload version 2 once assets_v2 is active for the next block
+        (token-controlled addresses vote too), else 1 (payload_version sets it; 2 is refused before
+        assets_v2)."""
         from . import asset_voting as av
         tip = self.network.get_local_height()
+        deps = await self._deployments()
+        version = av.default_version(deps, tip + 1) if payload_version is None else int(payload_version)
+        if version == 2 and av.default_version(deps, tip + 1) != 2:
+            raise UserFacingException('payload version 2 needs assets_v2 active for the next block')
         s = int(snapshot_height) if snapshot_height is not None else tip
         e = int(end_height) if end_height is not None else max(tip + 1, s) + av.VOTE_DELAY + 43200
         tx, official = av.make_proposal_tx(wallet, asset_name, document_hash, int(options), s, e, quorum=int(quorum),
-                                           threshold=int(threshold), approval=bool(approval), signed=bool(signed_ballots))
+                                           threshold=int(threshold), approval=bool(approval), signed=bool(signed_ballots),
+                                           version=version)
         wallet.sign_transaction(tx, password)
         await self.network.broadcast_transaction(tx)
-        return {'proposal': tx.txid(), 'official': official, 'snapshot_height': s, 'end_height': e}
+        res = {'proposal': tx.txid(), 'official': official, 'snapshot_height': s, 'end_height': e, 'version': version}
+        if version == 2 and signed_ballots:
+            res['warnings'] = ['token-controlled holders are in the eligible supply but can\'t sign ballots: with signed '
+                               'ballots they can\'t vote']
+        return res
 
     @command('')
     async def decodevotedata(self, hex):
@@ -2250,6 +2310,7 @@ command_options = {
     'snapshot_hash': (None, "Hash of the snapshot block"),
     'approval':    (None, "Approval vote: a ballot approves any set of options"),
     'signed_ballots': (None, "Signed (off-chain) ballots instead of ballots on the chain"),
+    'payload_version': (None, "Payload version of a vote proposal: 2 (token-controlled addresses vote too; the default once assets_v2 is active) or 1"),
     'end_height':  (None, "Last block of the voting window"),
     'snapshot_height': (None, "Snapshot block"),
     'quorum':      (None, "Quorum in 1/10000 of the eligible supply"),
@@ -2347,6 +2408,7 @@ arg_types = {
     'threshold': int,
     'approval': eval_bool,
     'signed_ballots': eval_bool,
+    'payload_version': int,
     'include_closed': eval_bool,
     'fee': lambda x: str(to_decimal(x)) if x is not None else None,
     'amount': lambda x: str(to_decimal(x)) if not parse_max_spend(x) else x,

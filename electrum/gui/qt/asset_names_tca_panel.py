@@ -318,7 +318,8 @@ class AssetVotingPanel(_OpPanel):
         vbox = QVBoxLayout(self)
         vbox.addLayout(self._name_row(_('Asset') + ':'))
         self.props = QTreeWidget()
-        self.props.setHeaderLabels([_('Proposal'), _('Asset'), _('Status'), _('Options'), _('Snapshot'), _('Voting'), _('Official')])
+        self.props.setHeaderLabels([_('Proposal'), _('Asset'), _('Status'), _('Options'), _('Snapshot'), _('Voting'), _('Official'),
+                                    _('Version')])
         self.props.setRootIsDecorated(False)
         self.props.setMaximumHeight(140)
         self.props.itemSelectionChanged.connect(self._prop_selected)
@@ -378,7 +379,8 @@ class AssetVotingPanel(_OpPanel):
             return
         for p in res or []:
             it = QTreeWidgetItem([p['proposal'], p['asset_name'], p['status'], str(p['options']), str(p['snapshot_height']),
-                                  f"{p['first_height']}-{p['end_height']}", _('yes') if p.get('official') else _('no')])
+                                  f"{p['first_height']}-{p['end_height']}", _('yes') if p.get('official') else _('no'),
+                                  str(p.get('version', 1))])
             it.setData(0, Qt.UserRole, p)
             self.props.addTopLevelItem(it)
         if not res:
@@ -389,16 +391,30 @@ class AssetVotingPanel(_OpPanel):
         if not items:
             return
         p = self.proposal = items[0].data(0, Qt.UserRole)
+        version = int(p.get('version', 1))
         self.detail.setText(
             _('Proposal') + f" {p['proposal']} ({_('official') if p.get('official') else _('not official')})\n"
+            + _('Version') + f" {version}: " + (_('key, script and token-controlled addresses vote') if version >= 2
+                                                else _('key and script addresses vote')) + '\n'
             + _('Method') + f": {p['method']}, {p['ballots']}    " + _('Quorum') + f": {p['quorum'] / 100:g}%    "
-            + _('Threshold') + f": {p['threshold'] / 100:g}%\n" + _('Document SHA256') + f": {p['document_hash']}")
+            + _('Threshold') + f": {p['threshold'] / 100:g}%\n" + _('Document SHA256') + f": {p['document_hash']}"
+            + ('\n' + _('Token-controlled addresses are in the eligible supply but cannot sign ballots.')
+               if version >= 2 and p['ballots'] == 'signed' else ''))
         self.choice.clear()
         for i in range(int(p['options'])):
             self.choice.addItem(_('Option') + f' {i}', i)
         self.choice.addItem(_('Abstain'), 'abstain')
-        holders = self.av.holders_at_snapshot(self.wallet, p['asset_name'], int(p['snapshot_height']))
-        self.holders_label.setText(_('Your holders') + f': {len(holders)}')
+        v2h = None
+        if version >= 2:
+            try:
+                v2h = (self._fetch(self.window.network.get_deployments()) or {}).get('assets_v2')
+            except Exception:
+                v2h = None
+        holders = self.holders = self.av.holders_at_snapshot(self.wallet, p['asset_name'], int(p['snapshot_height']),
+                                                             version=version, assets_v2_height=v2h)
+        n_auth = sum(1 for a in holders if self.av.is_token_controlled(a))
+        self.holders_label.setText(_('Your holders') + f': {len(holders)}'
+                                   + (f" ({n_auth} {_('token-controlled')})" if n_auth else ''))
         self.cast_button.setEnabled(not self.wallet.is_watching_only() and bool(holders) and p['status'] in ('pending', 'open')
                                     and p['ballots'] == 'chain')
         self.tally_button.setEnabled(True)
@@ -421,12 +437,26 @@ class AssetVotingPanel(_OpPanel):
         try:
             c = _vote_choice(p, self.choice.currentData() if self.choice.currentData() == 'abstain' else int(self.choice.currentData()))
             snap = self.window.network.blockchain().get_hash(int(p['snapshot_height']))
-            tx, holders = self.av.make_cast_tx(self.wallet, p, snap, c)
+            holders = list(getattr(self, 'holders', None) or [])
+            auth = [a for a in holders if self.av.is_token_controlled(a)]
+            keys = [a for a in holders if a not in auth]
+            txs = []
+            if keys:
+                tx, keys = self.av.make_cast_tx(self.wallet, p, snap, c, addresses=keys)
+                txs.append((tx, keys))
+            for a in auth:
+                txs.append((self.av.make_auth_ballot_tx(self.wallet, p, snap, c, a), [a]))
         except Exception as e:
             self.show_error(str(e))
             return
-        self._send(tx, _('Vote {} on {} with').format(self.choice.currentText(), p['proposal'][:16] + '…') + ':\n' + '\n'.join(holders)
-                   + '\n\n' + _('Your last ballot counts. Holdings and votes are public.'), on_done=self._prop_selected)
+        for tx, who in txs:
+            note = ''
+            if who and self.av.is_token_controlled(who[0]):
+                note = '\n\n' + _('A token-controlled address votes by moving its tokens back to where they are; the '
+                                    'addresses that hold those tokens cast the same ballot in this transaction.')
+            self._send(tx, _('Vote {} on {} with').format(self.choice.currentText(), p['proposal'][:16] + '…') + ':\n'
+                       + '\n'.join(who) + note + '\n\n' + _('Your last ballot counts. Holdings and votes are public.'),
+                       on_done=self._prop_selected)
 
     def tally(self):
         p = self.proposal

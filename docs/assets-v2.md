@@ -103,11 +103,18 @@ address you confirmed. Needs a 1.15 server.
 
 Votes of an asset's holders, counted by balance at a snapshot height. Needs a 1.15 server.
 
+Proposals have a payload version. Version 2, the default once assets_v2 is active for the next
+block, also counts token-controlled addresses: such an address votes with a transaction that moves
+its tokens back to where they are and spends one of its coins back to it, and the addresses that
+hold the tokens cast the same ballot in that transaction. Token-controlled addresses can't sign
+off-chain ballots. Version 1 proposals are read and voted on as before. The wallet checks that a
+server's tally text names the proposal's version (`assetvote-tally 2`) and matches its hash.
+
 | Command | What it does |
 |---|---|
 | `listvoteproposals`, `getvoteproposal PROPOSAL` | proposals and their state |
-| `createvoteproposal ASSET_NAME DOCUMENT_HASH OPTIONS` | make a proposal (official when the wallet holds the owner token) |
-| `castvote PROPOSAL CHOICE` | vote with every holding address of the wallet, in one transaction |
+| `createvoteproposal ASSET_NAME DOCUMENT_HASH OPTIONS` | make a proposal (official when the wallet holds the owner token); `--payload_version 1` for a version 1 proposal |
+| `castvote PROPOSAL CHOICE` | vote with every holding address of the wallet in one transaction, and with each token-controlled address in a transaction of its own (version 2) |
 | `signvoteballot PROPOSAL CHOICE ADDRESS` | a signed ballot for proposals that take them off the chain |
 | `listvoteballots PROPOSAL`, `tallyvote PROPOSAL` | the ballots and the count |
 | `decodevotedata HEX` | decode a proposal or ballot |

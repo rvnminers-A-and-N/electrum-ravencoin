@@ -32,9 +32,11 @@ class TestAssetVoting(ElectrumTestCase):
                 q = p['proposal']
                 enc = av.proposal_payload(q['asset_name'], q['document_hash'], q['options'], q['snapshot_height'],
                                           q['end_height'], q['quorum'], q['threshold'], q['method'] == 'approval',
-                                          q['ballots'] == 'signed')
+                                          q['ballots'] == 'signed', q.get('version', 1))
+                self.assertEqual(q.get('version', 1), dec['version'], p['name'])
             else:
-                enc = av.ballot_payload(exp['proposal'], self.v['snapshot'], exp['choice'])
+                enc = av.ballot_payload(exp['proposal'], self.v['snapshot'], exp['choice'], exp.get('version', 1))
+                self.assertEqual(exp.get('version', 1), dec['version'], p['name'])
             self.assertEqual(p['script'], av._op_return(enc).hex(), p['name'])
 
     def test_message_and_signed_ballots(self):
@@ -64,3 +66,70 @@ class TestAssetVoting(ElectrumTestCase):
         nested = {'proposal': {'proposal': {'txid': 'aa', 'snapshot_height': 5}, 'yes': 1}}
         self.assertEqual({'txid': 'aa', 'snapshot_height': 5, 'yes': 1}, vault_proposal(nested))
         self.assertIsNone(vault_proposal({'proposal': None}))
+
+
+class TestAssetVoteCount(ElectrumTestCase):
+    """The counter against the node's vectors (asset_vote_vectors.json of core feat/qt-voting-v2): holders of
+    output scripts (versions 1 and 2, with and without assets_v2), freezes (typed forms), tallies (version 2
+    with a token-controlled holder)."""
+    TESTNET = True
+
+    def setUp(self):
+        super().setUp()
+        with open(VECTORS) as f:
+            self.v = json.load(f)
+
+    def test_scripts(self):
+        from electrum import asset_vote_count as avc
+        rows = self.v['scripts'][constants.net.ASSET_PREFIX.decode()]
+        self.assertGreaterEqual(len(rows), 40)
+        for r in rows:
+            script = bytes.fromhex(r['script'])
+            v2, version = bool(r.get('assets_v2')), r.get('version', 1)
+            a = avc.asset_output(script, v2, version)
+            if r['asset'] is None:
+                self.assertIsNone(a and a[1], r['name'])
+                h = avc.script_holder(script, v2, version)
+            else:
+                self.assertEqual((r['asset'], r['amount']), (a[1], a[2]), r['name'])
+                h = a[0]
+            self.assertEqual(r['holder'], avc.holder_address(h) if h else None, r['name'])
+
+    def test_freezes(self):
+        from electrum import asset_vote_count as avc
+        for r in self.v['freezes']:
+            f = avc.freeze_output(bytes.fromhex(r['script']), bool(r.get('assets_v2')))
+            self.assertEqual(r['asset'], f[1] if f else None, r['name'])
+            self.assertEqual(r['freeze'], f[2] if f else None, r['name'])
+            self.assertEqual(r['holder'], avc.holder_address(f[0]) if f and f[0] is not None else None, r['name'])
+
+    def test_tallies(self):
+        from electrum import asset_vote_count as avc
+        v = self.v
+        n2 = 0
+        for t in v['tallies']:
+            holders = {(avc.holder_of_address(a) if a != 'unknown' else None): w for a, w in t['holders']}
+            votes = [[avc.holder_of_address(a), c, i, None] for a, c, i in t['votes']]
+            frozen = {avc.holder_of_address(a) for a in t['frozen']}
+            res = avc.count(t['proposal'], holders, votes, frozen, t['global_freeze'])
+            self.assertEqual(t['status'], [x[3] for x in votes], t['name'])
+            text = avc.tally_text(v['genesis'], {'txid': v['txid'], 'height': t['height'], 'hash': v['block']},
+                                  t['proposal'], v['snapshot'], res)
+            self.assertEqual(t['text'], text, t['name'])
+            self.assertEqual(t['hash'], avc.tally_hash(text), t['name'])
+            self.assertEqual(t['proposal'].get('version', 1), avc.tally_version(text), t['name'])
+            n2 += t['proposal'].get('version', 1) == 2
+        self.assertGreaterEqual(n2, 2)
+
+    def test_default_version_and_holder_types(self):
+        from electrum import asset_vote_count as avc
+        self.assertEqual(1, av.default_version({}, 500))
+        self.assertEqual(1, av.default_version({'assets_v2': None}, 500))
+        self.assertEqual(1, av.default_version({'assets_v2': 501}, 500))
+        self.assertEqual(2, av.default_version({'assets_v2': 500}, 500))
+        auth = 'JJXxYhQ1s6y9Vc4H7j38SpMFANp5Sg8fA5'
+        self.assertEqual(avc.AUTH, avc.holder_of_address(auth)[0])
+        self.assertTrue(av.is_token_controlled(auth))
+        self.assertFalse(av.is_token_controlled('mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq'))
+        with self.assertRaises(av.AssetVoteError):
+            av.proposal_payload('VOTECO', '00' * 32, 2, 10, 100, version=3)
