@@ -22,20 +22,18 @@ with open(os.path.join(HERE, 'pq_vectors.json')) as f:
 with open(os.path.join(HERE, 'pq_acvp_kat.json')) as f:
     KAT = json.load(f)
 
-NETS = {'ravencoin': {'main': constants.RavencoinMainnet, 'test': constants.RavencoinTestnet,
-                      'regtest': constants.RavencoinRegtest}}
-
-
-def _evr_nets():
+def _nets():
+    """{chain: {network: net class}} of this tree's chain (the vectors cover both chains)."""
+    names = {'Mainnet': 'main', 'Testnet': 'test', 'Regtest': 'regtest'}
     out = {}
     for n in constants.NETS_LIST:
-        if n.__name__.startswith('Evrmore'):
-            out[{'EvrmoreMainnet': 'main', 'EvrmoreTestnet': 'test', 'EvrmoreRegtest': 'regtest'}.get(n.__name__, n.__name__)] = n
+        for prefix, chain in (('Ravencoin', 'ravencoin'), ('Evrmore', 'evrmore')):
+            if n.__name__.startswith(prefix) and n.__name__[len(prefix):] in names:
+                out.setdefault(chain, {})[names[n.__name__[len(prefix):]]] = n
     return out
 
 
-if _evr_nets():
-    NETS = {'evrmore': _evr_nets()}
+NETS = _nets()
 
 
 class TestPQVectors(ElectrumTestCase):
