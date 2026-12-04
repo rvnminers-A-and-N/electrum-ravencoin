@@ -24,7 +24,7 @@ with open(os.path.join(HERE, 'pq_acvp_kat.json')) as f:
 
 def _nets():
     """{chain: {network: net class}} of this tree's chain (the vectors cover both chains)."""
-    names = {'Mainnet': 'main', 'Testnet': 'test', 'Regtest': 'regtest'}
+    names = {'Mainnet': 'main', 'Testnet': 'test', 'Regtest': 'regtest', 'Devnet': 'devnet'}
     out = {}
     for n in constants.NETS_LIST:
         for prefix, chain in (('Ravencoin', 'ravencoin'), ('Evrmore', 'evrmore')):
@@ -50,7 +50,15 @@ class TestPQVectors(ElectrumTestCase):
             self.assertEqual(n['genesis'], net.GENESIS)
             self.assertEqual(n['hrp'], net.SEGWIT_HRP)
             self.assertEqual(n['context'].encode(), pq.chain_context(net=net))
-        self.assertEqual(3, seen)
+        self.assertEqual(len(next(iter(NETS.values()))), seen)
+        self.assertGreaterEqual(seen, 3)
+
+    def test_activation_per_network(self):
+        # the node: main and test not scheduled, regtest BIP9 from 0 (active at 432), devnet from genesis
+        want = {'main': None, 'test': None, 'regtest': 432, 'devnet': 0}
+        for name, net in next(iter(NETS.values())).items():
+            self.assertEqual(want[name], net.PQ_V2_ACTIVATION_HEIGHT, name)
+            self.assertEqual(want[name] is not None, pq.is_active_for_next_block(999, net=net), name)
 
     def test_outputs(self):
         for o in V['outputs']:
