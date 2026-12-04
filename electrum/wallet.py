@@ -954,9 +954,27 @@ class Abstract_Wallet(ABC, Logger, EventListener):
             self.logger.info('no derived PQ address left for change; using a legacy change address')
             return
         tx._outputs.remove(old)
-        tx.add_outputs([PartialTxOutput.from_address_and_value(new_addr, old.value - delta)])
+        new = PartialTxOutput.from_address_and_value(new_addr, old.value - delta)
+        new.is_change = True
+        tx.add_outputs([new])
         if hasattr(tx, '_script_to_output_idx'):
             delattr(tx, '_script_to_output_idx')
+        tx.invalidate_ser_cache()
+
+    def _pq_fee_floor(self, tx: PartialTransaction, fee_estimator) -> None:
+        """The coin chooser's weight sum can fall a vbyte short of the final size; with PQ witnesses
+        at the minimum relay rate that is enough for the node to refuse the transaction. For spends
+        with a PQ input, take any shortfall from the coin change."""
+        if not any(self.is_pq_address_mine(i.address) for i in tx.inputs()):
+            return
+        short = int(fee_estimator(tx.estimated_size())) - tx.get_fee()
+        if short <= 0:
+            return
+        change = [o for o in tx.outputs() if o.asset is None and o.address and o.is_change
+                  and o.value - short >= self.dust_threshold()]
+        if not change:
+            return
+        change[0].value -= short
         tx.invalidate_ser_cache()
 
     def is_mine(self, address) -> bool:
@@ -2313,6 +2331,7 @@ class Abstract_Wallet(ABC, Logger, EventListener):
                 raise Exception(_('Could not meet the toll of this transfer; please try again.'))
 
             self._maybe_pq_change(tx, change_addr, fee_estimator)
+            self._pq_fee_floor(tx, fee_estimator)
 
             if maybe_bad_restricted_assets:
                 old_output_value = defaultdict(int)
