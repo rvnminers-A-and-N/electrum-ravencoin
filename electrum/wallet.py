@@ -890,10 +890,16 @@ class Abstract_Wallet(ABC, Logger, EventListener):
             ret['used'] = self._pq_index_used(info.index)
         return ret
 
+    def _pq_sign_scheme(self) -> int:
+        """ML-DSA by default; config pq_sign_scheme=slhdsa signs with the SLH-DSA backup leaf."""
+        from . import pq
+        return pq.SCHEME_SLHDSA if self.config.get('pq_sign_scheme') == 'slhdsa' else pq.SCHEME_MLDSA
+
     def _add_pq_input_info(self, txin: PartialTxInput) -> None:
         from . import pq
         info, wrapped = self.get_pq_key_info(txin.address)
-        txin.witness_sizehint = pq.WITNESS_SIZE_MLDSA
+        txin.witness_sizehint = (pq.WITNESS_SIZE_SLHDSA if self._pq_sign_scheme() == pq.SCHEME_SLHDSA
+                                 else pq.WITNESS_SIZE_MLDSA)
         if wrapped:
             txin.redeem_script = pq.program_script(info.root)
 
@@ -905,7 +911,7 @@ class Abstract_Wallet(ABC, Logger, EventListener):
                 if self.is_pq_address_mine(txin.address) and not txin.is_complete()]
         if not todo:
             return 0
-        scheme = scheme or (pq.SCHEME_SLHDSA if self.config.get('pq_sign_scheme') == 'slhdsa' else pq.SCHEME_MLDSA)
+        scheme = scheme or self._pq_sign_scheme()
         root_seed = self._pq_root_seed(password)
         bip143 = tx._calc_bip143_shared_txdigest_fields()
         for i, txin in todo:
@@ -2276,6 +2282,11 @@ class Abstract_Wallet(ABC, Logger, EventListener):
                 toll_outputs = toll_requirements(
                     [], [(o.asset, base_script_of(o.scriptpubkey), o.asset_aware_value())
                          for o in outputs + txo if o.asset], toll_terms, self._global_burn_script())
+            # PQ witnesses differ in size by scheme (3,773 or 7,927 bytes): set the size hint
+            # before the coin chooser estimates fees.
+            for c in itertools.chain(coins, txi, fixed_inputs):
+                if isinstance(c, PartialTxInput) and self.is_pq_address_mine(c.address):
+                    self._add_pq_input_info(c)
             for _attempt in range(4):
                 extra = [PartialTxOutput(scriptpubkey=h, value=v) for h, v in toll_outputs.items()]
                 tx = coin_chooser.make_tx(
