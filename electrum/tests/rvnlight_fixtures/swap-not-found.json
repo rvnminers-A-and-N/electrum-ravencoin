@@ -1,0 +1,11 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/v1/swaps/99999999999999999999999999999999",
+    "body": null
+  },
+  "status": 404,
+  "response": {
+    "error": "no such swap"
+  }
+}

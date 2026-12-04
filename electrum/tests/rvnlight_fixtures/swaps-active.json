@@ -1,0 +1,35 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/v1/swaps?active=1",
+    "body": null
+  },
+  "status": 200,
+  "response": {
+    "swaps": [
+      {
+        "id": "11111111111111111111111111111111",
+        "chain": "ravencoin",
+        "network": "regtest",
+        "label": "fixture",
+        "offer_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "swapservice": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "asset": null,
+        "amount": 10,
+        "total_sats": 2526,
+        "htlc_sats": 1000350000,
+        "asset_sats": 0,
+        "receive_address": "mxRvnLightFixtureReceiveAddr0000",
+        "payment_hash": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "htlc_address": "2NFixtureHtlcAddress000000000000000",
+        "timelock": 600,
+        "seller_pubkey": "02eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "bolt11": "lnbcrt25260n1fixture",
+        "invoice_expires_at": 1796380300000,
+        "created": 1796380000000,
+        "state": "invoice",
+        "updated": 1796380001000
+      }
+    ]
+  }
+}

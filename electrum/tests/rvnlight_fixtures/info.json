@@ -1,0 +1,27 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/v1/info",
+    "body": null
+  },
+  "status": 200,
+  "response": {
+    "api": 1,
+    "version": "0.1.0",
+    "chains": [
+      {
+        "chain": "ravencoin",
+        "network": "regtest",
+        "name": "Ravencoin",
+        "ticker": "RVN",
+        "relays": [
+          "ws://127.0.0.1:7777"
+        ],
+        "backend": "rpc",
+        "node_height": 500,
+        "offers": 2
+      }
+    ],
+    "pay_node": false
+  }
+}

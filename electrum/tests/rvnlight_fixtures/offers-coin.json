@@ -1,0 +1,25 @@
+{
+  "request": {
+    "method": "GET",
+    "path": "/v1/offers?chain=ravencoin&network=regtest&asset=",
+    "body": null
+  },
+  "status": 200,
+  "response": {
+    "offers": [
+      {
+        "offer_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "swapservice": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "asset": null,
+        "min": 10,
+        "max": 200,
+        "rate_per_btc": 400000,
+        "coin_rate_per_btc": 400000,
+        "bundle": 0,
+        "fee": 1,
+        "fee_type": "percentage",
+        "created": 1796380000
+      }
+    ]
+  }
+}

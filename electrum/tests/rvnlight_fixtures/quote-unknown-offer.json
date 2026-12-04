@@ -1,0 +1,16 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/v1/quote",
+    "body": {
+      "chain": "ravencoin",
+      "network": "regtest",
+      "offer_id": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+      "amount": 10
+    }
+  },
+  "status": 404,
+  "response": {
+    "error": "unknown or replaced offer"
+  }
+}

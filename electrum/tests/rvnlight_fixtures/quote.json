@@ -1,0 +1,22 @@
+{
+  "request": {
+    "method": "POST",
+    "path": "/v1/quote",
+    "body": {
+      "chain": "ravencoin",
+      "network": "regtest",
+      "offer_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "amount": 10
+    }
+  },
+  "status": 200,
+  "response": {
+    "offer_id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "asset": null,
+    "amount": 10,
+    "take_amount": 10.0035,
+    "total_sats": 2526,
+    "htlc_sats": 1000350000,
+    "asset_sats": 0
+  }
+}
