@@ -2553,6 +2553,7 @@ class Abstract_Wallet(ABC, Logger, EventListener):
             raise CannotBumpFee(_('Transaction is final'))
         new_fee_rate = quantize_feerate(new_fee_rate)  # strip excess precision
         tx.add_info_from_wallet(self)
+        is_asset_tx = any(getattr(o, 'asset', None) for o in tx.outputs()) or any(getattr(i, 'asset', None) for i in tx.inputs())
         if tx.is_missing_info_from_network():
             raise Exception("tx missing info from network")
         old_tx_size = tx.estimated_size()
@@ -2562,7 +2563,19 @@ class Abstract_Wallet(ABC, Logger, EventListener):
         if new_fee_rate <= old_fee_rate:
             raise CannotBumpFee(_("The new fee rate needs to be higher than the old fee rate."))
 
-        if not decrease_payment:
+        if is_asset_tx:
+            # Nodes refuse a replacement that changes an asset operation (replacement-changes-asset-
+            # operation) and bump fees only from coin change: same inputs, every asset output and
+            # every output that is not coin change unchanged; else refuse.
+            if decrease_payment:
+                raise CannotBumpFee(_('The fee of an asset transaction can only be raised from its coin change.'))
+            tx_new = self._bump_fee_through_decreasing_change(tx=tx, new_fee_rate=new_fee_rate, coin_change_only=True)
+            old_in = [i.prevout.to_str() for i in tx.inputs()]
+            new_in = [i.prevout.to_str() for i in tx_new.inputs()]
+            kept = lambda t: [(o.scriptpubkey, o.value) for o in t.outputs() if getattr(o, 'asset', None) or not self.is_mine(o.address)]
+            if old_in != new_in or kept(tx) != kept(tx_new):
+                raise CannotBumpFee(_('The fee of an asset transaction can only be raised from its coin change.'))
+        elif not decrease_payment:
             # FIXME: we should try decreasing change first,
             # but it requires updating a bunch of unit tests
             try:
@@ -2656,12 +2669,13 @@ class Abstract_Wallet(ABC, Logger, EventListener):
             *,
             tx: PartialTransaction,
             new_fee_rate: Union[int, Decimal],
+            coin_change_only: bool = False,
     ) -> PartialTransaction:
         """Increase the miner fee of 'tx'.
 
         - keeps all inputs
         - no new inputs are added
-        - change outputs are decreased or removed
+        - change outputs are decreased or removed (with coin_change_only: never asset outputs)
         """
         tx = copy.deepcopy(tx)
         tx.add_info_from_wallet(self)
@@ -2671,6 +2685,8 @@ class Abstract_Wallet(ABC, Logger, EventListener):
 
         # use own outputs
         s = list(filter(lambda o: self.is_mine(o.address), outputs))
+        if coin_change_only:
+            s = [o for o in s if not getattr(o, 'asset', None)]
         if not s:
             raise CannotBumpFee('No suitable output')
 
