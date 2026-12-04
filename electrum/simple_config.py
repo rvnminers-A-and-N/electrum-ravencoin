@@ -228,6 +228,9 @@ class SimpleConfig(Logger):
         elif self.get('regtest'):
             path = os.path.join(path, 'regtest')
             make_dir(path, allow_symlink=False)
+        elif self.get('devnet'):
+            path = os.path.join(path, 'devnet')
+            make_dir(path, allow_symlink=False)
         #elif self.get('simnet'):
         #    path = os.path.join(path, 'simnet')
         #    make_dir(path, allow_symlink=False)

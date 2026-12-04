@@ -384,6 +384,8 @@ def main():
         constants.set_testnet()
     elif config.get('regtest'):
         constants.set_regtest()
+    elif config.get('devnet'):
+        constants.set_devnet()
     #elif config.get('simnet'):
     #    constants.set_simnet()
     #elif config.get('signet'):

@@ -87,6 +87,11 @@ class AbstractNet:
     # Token-controlled addresses (assets_v2 P2AH outputs); None on a chain without them.
     ADDRTYPE_P2AH = None
     BURN_MINT_ADDRESS = None
+    ISSUE_MINEABLE_BURN_ADDRESS = None  # &NAME registrations (mineable assets)
+    ISSUE_VOTE_TOKEN_BURN_ADDRESS = None  # BASE^PART vote token registrations
+    # Proof of work of the block headers: None is the x16r/x16rv2/kawpow schedule of the chain;
+    # 'sha256d' for development chains with 80-byte headers.
+    POW_ALGO = None
     SEGWIT_HRP: str  # the Bech32m HRP of post-quantum (pq_v2, witness version 2) addresses
     BOLT11_HRP: str
     # First height under the pq_v2 deployment (feat/pq-outputs); None where it is not scheduled.
@@ -126,6 +131,8 @@ class RavencoinMainnet(AbstractNet):
     ADDRTYPE_P2SH_ALT = 122
     ADDRTYPE_P2AH = 40
     BURN_MINT_ADDRESS = 'RXBurnMintXXXXXXXXXXXXXXXXXXYqLr8T'
+    ISSUE_MINEABLE_BURN_ADDRESS = 'RXissueMineabLeAssetXXXXXXXXaxx3ut'
+    ISSUE_VOTE_TOKEN_BURN_ADDRESS = 'RXissueVoteTokenXXXXXXXXXXXXU53xFL'
     MATURE = 60
     SEGWIT_HRP = "rvn"
     BOLT11_HRP = "rc"
@@ -206,6 +213,8 @@ class RavencoinTestnet(AbstractNet):
     ADDRTYPE_P2SH_ALT = 196
     ADDRTYPE_P2AH = 43
     BURN_MINT_ADDRESS = 'n1BurnMintXXXXXXXXXXXXXXXXXXbVTQiY'
+    ISSUE_MINEABLE_BURN_ADDRESS = 'n1issueMineabLeAssetXXXXXXXXYecPzM'
+    ISSUE_VOTE_TOKEN_BURN_ADDRESS = 'n1issueVoteTokenXXXXXXXXXXXXXYLbuR'
     MATURE = 60
     SEGWIT_HRP = "trvn"
     BOLT11_HRP = "tc"
@@ -290,6 +299,50 @@ class RavencoinRegtest(RavencoinTestnet):
     PQ_V2_ACTIVATION_HEIGHT = 432
 
 
+class RavencoinDevnet(RavencoinTestnet):
+    """Development chain (feat/devnet, CDevNetParams): SHA256d proof of work with 80-byte headers,
+    DGW from the first block, every deployment active from genesis."""
+    NET_NAME = "devnet"
+    GENESIS = "0000ce592b3f3c7fd11e100890a824d62a78fff03e667b1b1c6ad78b28497f76"
+    DEFAULT_PORTS = {'t': '50021', 's': '50022'}
+    DEFAULT_SERVERS = {}
+    CHECKPOINTS = []
+    DGW_CHECKPOINTS = []
+    POW_ALGO = 'sha256d'
+    WIF_PREFIX = 226
+    ADDRTYPE_P2PKH = 90
+    ADDRTYPE_P2SH = 125
+    ADDRTYPE_P2SH_ALT = 125
+    ADDRTYPE_P2AH = 100
+    SEGWIT_HRP = "rdev"
+    MATURE = 100
+    X16Rv2ActivationTS = 0xffffffff
+    KawpowActivationTS = 0xffffffff
+    KawpowActivationHeight = 2 ** 31 - 1
+    nDGWActivationBlock = 0
+    PQ_V2_ACTIVATION_HEIGHT = 0
+    SHORT_NAME = 'dRVN'
+    XPRV_HEADERS = {'standard': 0x0407FCF9}  # rdrv
+    XPRV_HEADERS_INV = inv_dict(XPRV_HEADERS)
+    XPUB_HEADERS = {'standard': 0x04080135}  # rdub
+    XPUB_HEADERS_INV = inv_dict(XPUB_HEADERS)
+    BURN_MINT_ADDRESS = 'dXBurnMintXXXXXXXXXXXXXXXXXXYr4cTP'
+    ISSUE_MINEABLE_BURN_ADDRESS = 'dXissueMineabLeAssetXXXXXXXXYKnNSP'
+    ISSUE_VOTE_TOKEN_BURN_ADDRESS = 'dXissueVoteTokenXXXXXXXXXXXXWYGuWq'
+    BURN_ADDRESSES = BurnAddresses(
+        IssueAssetBurnAddress='dXissueAssetXXXXXXXXXXXXXXXXY55Vyw',
+        ReissueAssetBurnAddress='dXReissueAssetXXXXXXXXXXXXXXUoKEfb',
+        IssueSubAssetBurnAddress='dXissueSubAssetXXXXXXXXXXXXXYtnvNP',
+        IssueUniqueAssetBurnAddress='dXissueUniqueAssetXXXXXXXXXXXEVxp7',
+        IssueMsgChannelAssetBurnAddress='dXissueMsgChanneLAssetXXXXXXUcoatt',
+        IssueQualifierAssetBurnAddress='dXissueQuaLifierXXXXXXXXXXXXYKfER3',
+        IssueSubQualifierAssetBurnAddress='dXissueSubQuaLifierXXXXXXXXXUHS367',
+        IssueRestrictedAssetBurnAddress='dXissueRestrictedXXXXXXXXXXXYHBbyP',
+        AddNullQualifierTagBurnAddress='dXaddTagBurnXXXXXXXXXXXXXXXXZGC8ga',
+        GlobalBurnAddress='dXBurnXXXXXXXXXXXXXXXXXXXXXXYZqDpo'
+    )
+
+
 def all_subclasses(cls):
     """Return all (transitive) subclasses of cls."""
     res = set(cls.__subclasses__())
@@ -314,3 +367,7 @@ def set_testnet():
 def set_regtest():
     global net
     net = RavencoinRegtest
+
+def set_devnet():
+    global net
+    net = RavencoinDevnet

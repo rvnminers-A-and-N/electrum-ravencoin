@@ -108,6 +108,8 @@ def hash_header(header: dict) -> str:
         return '0' * 64
     if header.get('prev_block_hash') is None:
         header['prev_block_hash'] = '00' * 32
+    if constants.net.POW_ALGO == 'sha256d':
+        return hash_encode(sha256d(bfh(serialize_header(header))[:80]))
     if header['timestamp'] >= constants.net.KawpowActivationTS:
         return hash_raw_header_kawpow(serialize_header(header))
     elif header['timestamp'] >= constants.net.X16Rv2ActivationTS:
