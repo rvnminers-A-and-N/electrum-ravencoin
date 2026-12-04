@@ -1832,6 +1832,11 @@ class PartialTxInput(TxInput, PSBTSection):
         if self._is_native_segwit is None:
             if self.address:
                 self._is_native_segwit = bitcoin.is_segwit_address(self.address)
+            spk = self.scriptpubkey
+            if not self._is_native_segwit and spk and 4 <= len(spk) <= 42 \
+                    and (spk[0] == 0 or 0x51 <= spk[0] <= 0x60) and spk[1] == len(spk) - 2:
+                # a witness program without an address on these chains (only v2/32 has one)
+                self._is_native_segwit = True
         return self._is_native_segwit
 
     def is_p2sh_segwit(self) -> Optional[bool]:
