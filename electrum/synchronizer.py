@@ -222,7 +222,7 @@ class SynchronizerBase(NetworkJobOnDefaultServer):
 
     def add_associations_for_qualifier(self, asset: str):
         if (error := get_error_for_asset_typed(asset, AssetType.QUALIFIER)) and \
-            (error := get_error_for_asset_typed(AssetType.SUB_QUALIFIER)): raise ValueError(f'invalid asset: {error}')
+            (error := get_error_for_asset_typed(asset, AssetType.SUB_QUALIFIER)): raise ValueError(f'invalid asset: {error}')
         self._adding_qualifier_associations.add(asset)
 
     async def _add_address(self, addr: str):
