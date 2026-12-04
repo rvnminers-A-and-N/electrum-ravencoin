@@ -857,13 +857,9 @@ class SimpleConfig(Logger):
         return CVLookupHelper()
 
     def _default_swapserver_url(self) -> str:
-        if constants.net == constants.BitcoinMainnet:
-            default = 'https://swaps.electrum.org/api'
-        elif constants.net == constants.BitcoinTestnet:
-            default = 'https://swaps.electrum.org/testnet'
-        else:
-            default = 'http://localhost:5455'
-        return default
+        # No public submarine-swap server for this chain (the Bitcoin net classes it compared
+        # against do not exist here, so any config dump raised AttributeError).
+        return 'http://localhost:5455'
 
     # config variables ----->
     NETWORK_AUTO_CONNECT = ConfigVar('auto_connect', default=True, type_=bool)

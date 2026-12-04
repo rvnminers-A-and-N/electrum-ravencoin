@@ -413,6 +413,8 @@ class Daemon(Logger):
             self.logger.warning("Ignoring parameter 'wallet_path' for daemon. "
                                 "Use the load_wallet command instead.")
         self._plugins = None  # type: Optional[Plugins]
+        # Asset metadata (IPFS) cache: the Qt GUI loaded it, the daemon and scripts did not.
+        IPFSDB.initialize(config.get_ipfs_data_path(), config.get_ipfs_raw_path())
         self.asyncio_loop = util.get_asyncio_loop()
         if not self.config.NETWORK_OFFLINE:
             self.network = Network(config, daemon=self)
@@ -596,7 +598,8 @@ class Daemon(Logger):
                         await group.spawn(self.network.stop(full_shutdown=True))
                     await group.spawn(self.taskgroup.cancel_remaining())
             self.logger.info('saving IPFS metadata')
-            IPFSDB.get_instance().write()
+            if (ipfs_db := IPFSDB.get_instance_if_loaded()) is not None:
+                ipfs_db.write()
             if self._plugins:
                 self.logger.info("stopping plugins")
                 self._plugins.stop()

@@ -119,14 +119,28 @@ class IPFSDBReadWriteError(Exception):
 
 
 class IPFSDB(JsonDB, EventListener):
+    # One per process. __new__ used to test hasattr(cls, "instance") while storing _instance,
+    # so every construction made a new object (and ran __init__ twice); and a process that never
+    # initialized it (daemon, scripts) failed on stop with "no attribute '_instance'".
+    _instance = None  # type: Optional[IPFSDB]
+
     def __new__(cls, *args, **kwargs):
-        if not hasattr(cls, "instance"):
-            cls._instance = super().__new__(cls)
-            cls._instance.__init__(*args, **kwargs)
+        if cls._instance is None:
+            instance = super().__new__(cls)
+            instance.__init__(*args, **kwargs)
+            cls._instance = instance
         return cls._instance
 
     @classmethod
     def initialize(cls, path: str, raw_path: str):
+        old = cls._instance
+        if old is not None:
+            if old.path == standardize_path(path):
+                return
+            # another data dir in the same process (tests, or a second daemon): switch to it
+            old.write()
+            old.unregister_callbacks()
+            cls._instance = None
         cls(path, raw_path).logger.info("loaded IPFS database")
 
     @classmethod
@@ -134,7 +148,14 @@ class IPFSDB(JsonDB, EventListener):
         assert cls._instance
         return cls._instance
 
+    @classmethod
+    def get_instance_if_loaded(cls) -> Optional["IPFSDB"]:
+        return cls._instance
+
     def __init__(self, path: str, raw_path: str):
+        if getattr(self, '_ipfs_db_initialized', False):
+            return  # Python calls __init__ again on the instance __new__ returns
+        self._ipfs_db_initialized = True
         JsonDB.__init__(self, {})
         self.path = standardize_path(path)
         self._file_exists = bool(self.path and os.path.exists(self.path))
