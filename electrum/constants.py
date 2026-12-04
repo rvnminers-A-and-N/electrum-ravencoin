@@ -87,8 +87,10 @@ class AbstractNet:
     # Token-controlled addresses (assets_v2 P2AH outputs); None on a chain without them.
     ADDRTYPE_P2AH = None
     BURN_MINT_ADDRESS = None
-    SEGWIT_HRP: str
+    SEGWIT_HRP: str  # the Bech32m HRP of post-quantum (pq_v2, witness version 2) addresses
     BOLT11_HRP: str
+    # First height under the pq_v2 deployment (feat/pq-outputs); None where it is not scheduled.
+    PQ_V2_ACTIVATION_HEIGHT = None
     GENESIS: str
     BLOCK_HEIGHT_FIRST_LIGHTNING_CHANNELS: int = 0
     BIP44_COIN_TYPE: int
@@ -125,8 +127,8 @@ class RavencoinMainnet(AbstractNet):
     ADDRTYPE_P2AH = 40
     BURN_MINT_ADDRESS = 'RXBurnMintXXXXXXXXXXXXXXXXXXYqLr8T'
     MATURE = 60
-    SEGWIT_HRP = "rc"
-    BOLT11_HRP = SEGWIT_HRP
+    SEGWIT_HRP = "rvn"
+    BOLT11_HRP = "rc"
     GENESIS = "0000006b444bc2f2ffe627be9d9e7e7a0730000870ef6eb6da46c8eae389df90"
     DEFAULT_PORTS = {'t': '50001', 's': '50002'}
     DEFAULT_SERVERS = read_json('servers.json', {})
@@ -205,8 +207,8 @@ class RavencoinTestnet(AbstractNet):
     ADDRTYPE_P2AH = 43
     BURN_MINT_ADDRESS = 'n1BurnMintXXXXXXXXXXXXXXXXXXbVTQiY'
     MATURE = 60
-    SEGWIT_HRP = "tc"
-    BOLT11_HRP = SEGWIT_HRP
+    SEGWIT_HRP = "trvn"
+    BOLT11_HRP = "tc"
     GENESIS = "000000ecfc5e6324a079542221d00e10362bdc894d56500c414060eea8a3ad5a"
     DEFAULT_PORTS = {'t': '51001', 's': '51002'}
     DEFAULT_SERVERS = read_json('servers_testnet.json', {})
@@ -283,6 +285,9 @@ class RavencoinRegtest(RavencoinTestnet):
     KawpowActivationHeight = 2 ** 31 - 1
     nDGWActivationBlock = 200
     SHORT_NAME = 'rRVN'
+    SEGWIT_HRP = "rcrt"
+    # regtest: pq_v2 start 0, window 144, threshold 108, so active from height 432 (pq-outputs.md 6)
+    PQ_V2_ACTIVATION_HEIGHT = 432
 
 
 def all_subclasses(cls):

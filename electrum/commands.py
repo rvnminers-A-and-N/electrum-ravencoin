@@ -561,9 +561,31 @@ class Commands:
         return "This command is deprecated. Use a pipe instead: 'electrum listaddresses | electrum getprivatekeys - '"
 
     @command('')
-    async def validateaddress(self, address):
-        """Check that an address is valid. """
-        return is_address(address)
+    async def validateaddress(self, address, verbose=False):
+        """Check that an address is valid. With --verbose, the node's validateaddress fields
+        (isvalid, address, scriptPubKey, isscript, iswitness, and for a post-quantum address
+        witness_version and witness_program)."""
+        ok = is_address(address)
+        if not verbose:
+            return ok
+        if not ok:
+            return {'isvalid': False}
+        from . import pq
+        out = {'isvalid': True, 'address': address, 'scriptPubKey': bitcoin.address_to_script(address)}
+        program = pq.decode_address(address)
+        if program is not None:
+            out.update({'isscript': False, 'iswitness': True, 'witness_version': 2,
+                        'witness_program': program.hex()})
+        else:
+            out['isscript'] = bitcoin.is_b58_address(address) and \
+                bitcoin.b58_address_to_hash160(address)[0] == constants.net.ADDRTYPE_P2SH
+        return out
+
+    @command('w')
+    async def getpqaddressinfo(self, address, wallet: Abstract_Wallet = None):
+        """Post-quantum address details, as the node's getpqaddressinfo: program, native and
+        P2SH-wrapped forms, and for an address of this wallet its index, leaves and key paths."""
+        return wallet.get_pq_address_info(address)
 
     @command('w')
     async def getpubkeys(self, address, wallet: Abstract_Wallet = None):
@@ -1561,6 +1583,18 @@ class Commands:
         """Create a new receiving address, beyond the gap limit of the wallet"""
         return wallet.create_new_address(False)
 
+    @command('wp')
+    async def getnewaddress(self, address_type='legacy', password=None, wallet: Abstract_Wallet = None):
+        """A receiving address not handed out before. address_type: legacy (the wallet's own
+        kind), pq (post-quantum, bech32m, witness v2) or pq-p2sh (a PQ program wrapped in P2SH,
+        which can also hold assets). PQ addresses need a wallet with seed words and pq_v2 active."""
+        if address_type in ('pq', 'pq-p2sh'):
+            return wallet.create_new_pq_address(password, wrapped=(address_type == 'pq-p2sh'))
+        if address_type != 'legacy':
+            raise UserFacingException(f'unknown address_type {address_type!r} (legacy, pq or pq-p2sh)')
+        addr = wallet.get_unused_address()
+        return addr if addr is not None else wallet.create_new_address(False)
+
     @command('w')
     async def changegaplimit(self, new_limit, iknowwhatimdoing=False, wallet: Abstract_Wallet = None):
         """Change the gap limit of the wallet."""
@@ -2071,6 +2105,8 @@ command_options = {
     'fee_level':   (None, "Float between 0.0 and 1.0, representing fee slider position"),
     'from_height': (None, "Only show transactions that confirmed after given block height"),
     'to_height':   (None, "Only show transactions that confirmed before given block height"),
+    'verbose': (None, "Return the details as an object"),
+    'address_type': (None, "legacy, pq or pq-p2sh"),
     'iknowwhatimdoing': (None, "Acknowledge that I understand the full implications of what I am about to do"),
     'gossip':      (None, "Apply command to gossip node instead of wallet"),
     'connection_string':      (None, "Lightning network node ID or network address"),

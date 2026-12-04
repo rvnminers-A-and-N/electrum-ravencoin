@@ -484,6 +484,10 @@ def address_to_script(addr: str, *, net=None) -> str:
     return script
 
 
+class InvalidAddressForAsset(ValueError):
+    pass
+
+
 class OnchainOutputType(Enum):
     """Opaque types of scriptPubKeys.
     In case of p2sh, p2wsh and similar, no knowledge of redeem script, etc.
@@ -494,6 +498,7 @@ class OnchainOutputType(Enum):
     WITVER0_P2WPKH = enum.auto()
     WITVER0_P2WSH = enum.auto()
     WITVER1_P2TR = enum.auto()
+    WITVER2_PQ = enum.auto()
 
 
 def address_to_payload(addr: str, *, net=None) -> Tuple[OnchainOutputType, bytes]:
@@ -515,6 +520,8 @@ def address_to_payload(addr: str, *, net=None) -> Tuple[OnchainOutputType, bytes
                 return OnchainOutputType.WITVER1_P2TR, bytes(witprog)
             else:
                 raise BitcoinException(f"unexpected length for segwit witver=1 witprog: len={len(witprog)}")
+        elif witver == 2 and len(witprog) == 32:
+            return OnchainOutputType.WITVER2_PQ, bytes(witprog)
         else:
             raise BitcoinException(f"not implemented handling for witver={witver}")
     addrtype, hash_160_ = b58_address_to_hash160(addr)
@@ -731,12 +738,14 @@ def address_from_private_key(sec: str) -> str:
     return pubkey_to_address(txin_type, public_key)
 
 def is_segwit_address(addr: str, *, net=None) -> bool:
+    """True for a post-quantum address of this chain (Bech32m, witness version 2, 32-byte program;
+    pq_v2). These chains use no other witness program for addresses, so nothing else is accepted."""
     if net is None: net = constants.net
     try:
         witver, witprog = segwit_addr.decode_segwit_address(net.SEGWIT_HRP, addr)
     except Exception as e:
         return False
-    return witprog is not None
+    return witprog is not None and witver == 2 and len(witprog) == 32
 
 def is_b58_address(addr: str, *, net=None) -> bool:
     if net is None: net = constants.net

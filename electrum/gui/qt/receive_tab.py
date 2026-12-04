@@ -95,6 +95,21 @@ class ReceiveTab(QWidget, MessageBoxMixin, Logger):
         grid.addWidget(QLabel(_('Expiry')), 3, 0)
         grid.addWidget(self.expiry_button, 3, 1)
 
+        # post-quantum (pq_v2) receive addresses, for HD wallets with seed words
+        self.addr_type_combo = QComboBox()
+        self.addr_type_combo.addItem(_('Standard'), 'legacy')
+        self.addr_type_combo.addItem(_('Post-quantum'), 'pq')
+        self.addr_type_combo.addItem(_('Post-quantum (P2SH, can hold assets)'), 'pq-p2sh')
+        self.addr_type_combo.setToolTip(_(
+            'Post-quantum addresses are secured by ML-DSA, with an SLH-DSA backup key; '
+            'their keys come from your seed words. Assets need the P2SH form.'))
+        self.addr_type_label = QLabel(_('Address type'))
+        grid.addWidget(self.addr_type_label, 4, 0)
+        grid.addWidget(self.addr_type_combo, 4, 1)
+        can_pq = self.wallet.can_have_pq()
+        self.addr_type_label.setVisible(can_pq)
+        self.addr_type_combo.setVisible(can_pq)
+
         self.clear_invoice_button = QPushButton(_('Clear'))
         self.clear_invoice_button.clicked.connect(self.do_clear)
         self.create_invoice_button = QPushButton(_('Create Request'))
@@ -363,7 +378,28 @@ class ReceiveTab(QWidget, MessageBoxMixin, Logger):
         # copy current tab to clipboard
         self.on_tab_changed()
 
+    def get_pq_address_for_request(self, kind: str) -> Optional[str]:
+        from electrum import pq
+        if kind == 'pq' and self.asset_chooser.asset:
+            self.show_error(_('Assets cannot be sent to a native post-quantum address; '
+                              'choose the P2SH form.'))
+            return None
+        password = None
+        if self.wallet.has_keystore_encryption():
+            password = self.window.password_dialog(
+                _('Your password is needed to derive post-quantum keys from your seed.'))
+            if password is None:
+                return None
+        try:
+            return self.wallet.create_new_pq_address(password, wrapped=(kind == 'pq-p2sh'))
+        except Exception as e:
+            self.show_error(str(e))
+            return None
+
     def get_bitcoin_address_for_request(self, amount) -> Optional[str]:
+        kind = self.addr_type_combo.currentData() if self.addr_type_combo.isVisible() else 'legacy'
+        if kind in ('pq', 'pq-p2sh'):
+            return self.get_pq_address_for_request(kind)
         addr = self.wallet.get_unused_address()
         if addr is None:
             if not self.wallet.is_deterministic():  # imported wallet

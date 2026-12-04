@@ -740,6 +740,225 @@ class Abstract_Wallet(ABC, Logger, EventListener):
         except Exception:
             return
 
+    # ------------------------------------------------------------ post-quantum (pq_v2) addresses
+    # Keys of HD wallets with seed words (pq.py): the wallet stores per index only the two leaf
+    # hashes and the root, and derives the keys again from the seed to sign. Every index is known
+    # as its native address (rvn1z.../evr1z...) and as its P2SH-wrapped address (for assets).
+    PQ_GAP_LIMIT_DEFAULT = 5
+
+    def can_have_pq(self) -> bool:
+        ks = self.keystore
+        return (isinstance(self, Standard_Wallet) and ks is not None and ks.may_have_password()
+                and ks.has_seed() and getattr(ks, 'get_seed_type', lambda: None)() in ('bip39', 'standard', 'segwit'))
+
+    def _pq_keys(self):
+        return self.db.get_dict('pq_keys')
+
+    def _pq_maps(self) -> Dict[str, Tuple[int, bool]]:
+        """address -> (index, wrapped)"""
+        keys = self._pq_keys()
+        cache = getattr(self, '_pq_map_cache', None)
+        if cache is not None and cache[0] == len(keys):
+            return cache[1]
+        from . import pq
+        m = {}
+        for k, v in keys.items():
+            root = bytes.fromhex(v['root'])
+            m[pq.program_to_address(root)] = (int(k), False)
+            m[pq.program_to_p2sh_address(root)] = (int(k), True)
+        self._pq_map_cache = (len(keys), m)
+        return m
+
+    def get_pq_addresses(self, *, wrapped: Optional[bool] = None) -> List[str]:
+        m = self._pq_maps()
+        out = sorted(m.items(), key=lambda kv: (kv[1][0], kv[1][1]))
+        return [a for a, (i, w) in out if wrapped is None or w == wrapped]
+
+    def is_pq_address_mine(self, address: Optional[str]) -> bool:
+        return bool(address) and address in self._pq_maps()
+
+    def get_pq_key_info(self, address: str):
+        from . import pq
+        i, wrapped = self._pq_maps()[address]
+        return pq.PQKeyInfo.from_json(i, self._pq_keys()[str(i)]), wrapped
+
+    def pq_coin_type(self) -> int:
+        return constants.net.BIP44_COIN_TYPE
+
+    def _pq_root_seed(self, password) -> bytes:
+        from . import pq
+        if not self.can_have_pq():
+            raise pq.PQError(_('Post-quantum addresses need a standard wallet with seed words.'))
+        return pq.root_seed_from_keystore(self.keystore, password)
+
+    def _pq_index_used(self, i: int) -> bool:
+        from . import pq
+        root = bytes.fromhex(self._pq_keys()[str(i)]['root'])
+        handed = self.db.get('pq_handed_out', [])
+        return (i in handed or self.adb.is_used(pq.program_to_address(root))
+                or self.adb.is_used(pq.program_to_p2sh_address(root)))
+
+    def pq_topup(self, password, *, gap: Optional[int] = None, count: Optional[int] = None) -> int:
+        """Derive PQ keys until `gap` unused indexes follow the last used one (or `count` more).
+        About a second per key (SLH-DSA key generation). Returns the number of new keys."""
+        from . import pq
+        gap = gap if gap is not None else self.db.get('pq_gap_limit', self.PQ_GAP_LIMIT_DEFAULT)
+        root_seed = None
+        new = 0
+        keys = self._pq_keys()
+        target = None if count is None else len(keys) + count
+        while True:
+            n = len(keys)
+            if target is not None:
+                if n >= target:
+                    break
+            else:
+                last_used = max([i for i in range(n) if self._pq_index_used(i)], default=-1)
+                if n - (last_used + 1) >= gap:
+                    break
+            if root_seed is None:
+                root_seed = self._pq_root_seed(password)
+            info = pq.derive_key_info(root_seed, self.pq_coin_type(), n)
+            keys[str(n)] = info.to_json()
+            for addr in (pq.program_to_address(info.root), pq.program_to_p2sh_address(info.root)):
+                self.adb.add_address(addr)
+            new += 1
+        if new:
+            self.save_db()
+        return new
+
+    def create_new_pq_address(self, password=None, *, wrapped: bool = False, for_change: bool = False) -> str:
+        """A PQ address not handed out before (native, or P2SH-wrapped for assets), once pq_v2 is
+        active for the next block."""
+        from . import pq
+        if not pq.is_active_for_next_block(self.adb.get_local_height()):
+            raise pq.PQError(_('Post-quantum addresses are not available: pq_v2 is not active on this chain.'))
+        with self.lock:
+            self.pq_topup(password)
+            keys = self._pq_keys()
+            for i in range(len(keys)):
+                if not self._pq_index_used(i):
+                    break
+            else:
+                self.pq_topup(password, count=1)
+                i = len(keys) - 1
+            handed = list(self.db.get('pq_handed_out', []))
+            handed.append(i)
+            self.db.put('pq_handed_out', handed)
+            root = bytes.fromhex(keys[str(i)]['root'])
+            try:
+                self.pq_topup(password)  # keep the gap after this one
+            except Exception as e:
+                self.logger.info(f'PQ lookahead not extended: {e!r}')
+            self.save_db()
+            return pq.program_to_p2sh_address(root) if wrapped else pq.program_to_address(root)
+
+    def _pq_unused_change_address(self) -> Optional[str]:
+        """A fresh native PQ address from the keys already derived (no password needed)."""
+        from . import pq
+        keys = self._pq_keys()
+        for i in range(len(keys)):
+            if not self._pq_index_used(i):
+                handed = list(self.db.get('pq_handed_out', []))
+                handed.append(i)
+                self.db.put('pq_handed_out', handed)
+                return pq.program_to_address(bytes.fromhex(keys[str(i)]['root']))
+        return None
+
+    def get_pq_address_info(self, address: str) -> dict:
+        """The node's getpqaddressinfo fields."""
+        from . import pq
+        program = pq.decode_address(address)
+        wrapped = False
+        if program is None and self.is_pq_address_mine(address):
+            info, wrapped = self.get_pq_key_info(address)
+            program = info.root
+        if program is None:
+            raise pq.PQError(_('Not a post-quantum address (or the P2SH form of one of this wallet).'))
+        native = pq.program_to_address(program)
+        ret = {'address': address, 'program': program.hex(), 'native_address': native,
+               'p2sh_address': pq.program_to_p2sh_address(program), 'wrapped': wrapped,
+               'ismine': self.is_pq_address_mine(native)}
+        if ret['ismine']:
+            info, _w = self.get_pq_key_info(native)
+            c = self.pq_coin_type()
+            ret['index'] = info.index
+            ret['leaves'] = [
+                {'scheme': 'mldsa44', 'leaf': info.leaf_ml.hex(), 'keypath': f"m/25'/{c}'/0'/0'/{info.index}'"},
+                {'scheme': 'slhdsa_sha2_128s', 'leaf': info.leaf_sl.hex(), 'keypath': f"m/25'/{c}'/1'/0'/{info.index}'"},
+            ]
+            ret['used'] = self._pq_index_used(info.index)
+        return ret
+
+    def _pq_sign_scheme(self) -> int:
+        """ML-DSA by default; config pq_sign_scheme=slhdsa signs with the SLH-DSA backup leaf."""
+        from . import pq
+        return pq.SCHEME_SLHDSA if self.config.get('pq_sign_scheme') == 'slhdsa' else pq.SCHEME_MLDSA
+
+    def _add_pq_input_info(self, txin: PartialTxInput) -> None:
+        from . import pq
+        info, wrapped = self.get_pq_key_info(txin.address)
+        txin.witness_sizehint = (pq.WITNESS_SIZE_SLHDSA if self._pq_sign_scheme() == pq.SCHEME_SLHDSA
+                                 else pq.WITNESS_SIZE_MLDSA)
+        if wrapped:
+            txin.redeem_script = pq.program_script(info.root)
+
+    def _sign_pq_inputs(self, tx: PartialTransaction, password, *, scheme: Optional[int] = None) -> int:
+        """Sign every input of this wallet's PQ addresses (BIP143 digest with the spent script as
+        script code, SIGHASH_ALL, the chain's context). Returns the number signed."""
+        from . import pq
+        todo = [(i, txin) for i, txin in enumerate(tx.inputs())
+                if self.is_pq_address_mine(txin.address) and not txin.is_complete()]
+        if not todo:
+            return 0
+        scheme = scheme or self._pq_sign_scheme()
+        root_seed = self._pq_root_seed(password)
+        bip143 = tx._calc_bip143_shared_txdigest_fields()
+        for i, txin in todo:
+            info, wrapped = self.get_pq_key_info(txin.address)
+            if txin.utxo is None:
+                raise pq.PQError(f'previous transaction of input {i} unknown')
+            spk = txin.utxo.outputs()[txin.prevout.out_idx].scriptpubkey
+            if wrapped:
+                txin.redeem_script = pq.program_script(info.root)
+            pre = tx.serialize_preimage(i, self, bip143_shared_txdigest_fields=bip143,
+                                        locking_script_overrides={txin.prevout.to_str(): spk.hex()})
+            digest = sha256d(bfh(pre))
+            witness = pq.sign_digest(root_seed, self.pq_coin_type(), info, digest, scheme=scheme)
+            txin.witness = witness
+            txin.script_sig = bfh(bitcoin.construct_script([txin.redeem_script])) if wrapped else b''
+        tx.invalidate_ser_cache()
+        return len(todo)
+
+    def _maybe_pq_change(self, tx: PartialTransaction, change_addr, fee_estimator) -> None:
+        """D-6 of pq-outputs.md: coin change of a spend with a PQ input goes to a fresh native PQ
+        address once pq_v2 is active (unless a change address was given). Asset change keeps
+        its address (assets cannot sit on a native v2 output)."""
+        from . import pq
+        if change_addr or not self._pq_keys() or not self.config.get('pq_change', True):
+            return
+        if not any(self.is_pq_address_mine(i.address) for i in tx.inputs()):
+            return
+        if not pq.is_active_for_next_block(self.adb.get_local_height()):
+            return
+        change = [o for o in tx.outputs() if o.asset is None and o.address and self.is_change(o.address)]
+        if len(change) != 1:
+            return
+        old = change[0]
+        size = tx.estimated_size()
+        delta = max(0, int(fee_estimator(size + 9)) - int(fee_estimator(size)))  # 43-byte output, not 34
+        if old.value - delta < self.dust_threshold():
+            return
+        new_addr = self._pq_unused_change_address()
+        if new_addr is None:
+            self.logger.info('no derived PQ address left for change; using a legacy change address')
+            return
+        tx._outputs.remove(old)
+        tx.add_outputs([PartialTxOutput.from_address_and_value(new_addr, old.value - delta)])
+        if hasattr(tx, '_script_to_output_idx'):
+            delattr(tx, '_script_to_output_idx')
+        tx.invalidate_ser_cache()
+
     def is_mine(self, address) -> bool:
         if not address: return False
         return bool(self.get_address_index(address))
@@ -803,6 +1022,9 @@ class Abstract_Wallet(ABC, Logger, EventListener):
         pass
 
     def export_private_key(self, address: str, password: Optional[str]) -> str:
+        if self.is_pq_address_mine(address):
+            raise UserFacingException(_('A post-quantum address has no single private key to export; '
+                                        'its keys come from the seed words.'))
         if self.is_watching_only():
             raise UserFacingException(_("This is a watching-only wallet"))
         if not is_address(address):
@@ -2060,6 +2282,11 @@ class Abstract_Wallet(ABC, Logger, EventListener):
                 toll_outputs = toll_requirements(
                     [], [(o.asset, base_script_of(o.scriptpubkey), o.asset_aware_value())
                          for o in outputs + txo if o.asset], toll_terms, self._global_burn_script())
+            # PQ witnesses differ in size by scheme (3,773 or 7,927 bytes): set the size hint
+            # before the coin chooser estimates fees.
+            for c in itertools.chain(coins, txi, fixed_inputs):
+                if isinstance(c, PartialTxInput) and self.is_pq_address_mine(c.address):
+                    self._add_pq_input_info(c)
             for _attempt in range(4):
                 extra = [PartialTxOutput(scriptpubkey=h, value=v) for h, v in toll_outputs.items()]
                 tx = coin_chooser.make_tx(
@@ -2084,6 +2311,8 @@ class Abstract_Wallet(ABC, Logger, EventListener):
                 toll_outputs.update(short)
             else:
                 raise Exception(_('Could not meet the toll of this transfer; please try again.'))
+
+            self._maybe_pq_change(tx, change_addr, fee_estimator)
 
             if maybe_bad_restricted_assets:
                 old_output_value = defaultdict(int)
@@ -2639,7 +2868,9 @@ class Abstract_Wallet(ABC, Logger, EventListener):
         # - We cannot include UTXO if the prev tx is not signed yet (chain of unsigned txs).
         address = address or txin.address
         # add witness_utxo
-        if txin.witness_utxo is None and txin.is_segwit() and address:
+        # (PQ inputs carry the full previous transaction: their sighash commits to the whole spent
+        # script, asset data included, which a witness_utxo built from the address would lose.)
+        if txin.witness_utxo is None and txin.is_segwit() and address and not self.is_pq_address_mine(address):
             raise NotImplementedError()
             received, spent = self.adb.get_addr_io(address)
             item = received.get(txin.prevout.to_str())
@@ -2688,12 +2919,16 @@ class Abstract_Wallet(ABC, Logger, EventListener):
                 self.lnworker.swap_manager.add_txin_info(txin)
             return
         txin.script_descriptor = self.get_script_descriptor_for_address(address)
+        if self.is_pq_address_mine(address):
+            self._add_pq_input_info(txin)
         self._add_txinout_derivation_info(txin, address, only_der_suffix=only_der_suffix)
         txin.block_height = self.adb.get_tx_height(txin.prevout.txid.hex()).height
 
     def get_script_descriptor_for_address(self, address: str) -> Optional[Descriptor]:
         if not self.is_mine(address):
             return None
+        if self.is_pq_address_mine(address):
+            return None  # signed by _sign_pq_inputs
         script_type = self.get_txin_type(address)
         if script_type in ('address', 'unknown'):
             return None
@@ -2788,6 +3023,7 @@ class Abstract_Wallet(ABC, Logger, EventListener):
                     k.sign_transaction(tmp_tx, password, self)
             except UserCancelled:
                 continue
+        self._sign_pq_inputs(tmp_tx, password)
         # remove sensitive info; then copy back details from temporary tx
         tmp_tx.remove_xpubs_and_bip32_paths()
         tx.combine_with_other_psbt(tmp_tx)
@@ -3179,6 +3415,9 @@ class Abstract_Wallet(ABC, Logger, EventListener):
         pass
 
     def sign_message(self, address: str, message: str, password) -> bytes:
+        if self.is_pq_address_mine(address):
+            raise UserFacingException(_('Message signing is not defined for post-quantum addresses '
+                                        '(the node has none either).'))
         index = self.get_address_index(address)
         script_type = self.get_txin_type(address)
         assert script_type != "address"
@@ -3701,6 +3940,7 @@ class Deterministic_Wallet(Abstract_Wallet):
         # addresses are ordered based on derivation
         out = self.get_receiving_addresses()
         out += self.get_change_addresses()
+        out += self.get_pq_addresses()
         return out
 
     def get_receiving_addresses(self, *, slice_start=None, slice_stop=None):
@@ -3725,6 +3965,8 @@ class Deterministic_Wallet(Abstract_Wallet):
             self.check_address_for_corruption(addr_found)
 
     def check_address_for_corruption(self, addr):
+        if addr and self.is_pq_address_mine(addr):
+            return
         if addr and self.is_mine(addr):
             if addr != self.derive_address(*self.get_address_index(addr)):
                 raise InternalAddressCorruption()
@@ -3782,6 +4024,8 @@ class Deterministic_Wallet(Abstract_Wallet):
         return bitcoin.serialize_privkey(pk, compressed, txin_type)
 
     def get_public_keys_with_deriv_info(self, address: str):
+        if self.is_pq_address_mine(address):
+            return {}
         der_suffix = self.get_address_index(address)
         der_suffix = [int(x) for x in der_suffix]
         return {k.derive_pubkey(*der_suffix): (k, der_suffix)
@@ -3834,6 +4078,13 @@ class Deterministic_Wallet(Abstract_Wallet):
         with self.lock:
             count += self.synchronize_sequence(False)
             count += self.synchronize_sequence(True)
+            # PQ keys need the seed: without a password the lookahead is kept here; otherwise
+            # when the user creates a PQ address or signs.
+            if self.db.get_dict('pq_keys') and self.keystore and not self.has_keystore_encryption():
+                try:
+                    count += self.pq_topup(None)
+                except Exception as e:
+                    self.logger.info(f'PQ lookahead not extended: {e!r}')
         return count
 
     def get_all_known_addresses_beyond_gap_limit(self):
@@ -3855,9 +4106,16 @@ class Deterministic_Wallet(Abstract_Wallet):
         return found
 
     def get_address_index(self, address) -> Optional[Sequence[int]]:
-        return self.db.get_address_index(address) or self._ephemeral_addr_to_addr_index.get(address)
+        idx = self.db.get_address_index(address) or self._ephemeral_addr_to_addr_index.get(address)
+        if idx is None and address and self.is_pq_address_mine(address):
+            i, wrapped = self._pq_maps()[address]
+            return (3 if wrapped else 2, i)  # not a keystore path: PQ keys come from m/25'/...
+        return idx
 
     def get_address_path_str(self, address):
+        if self.is_pq_address_mine(address):
+            i, _w = self._pq_maps()[address]
+            return f"m/25'/{self.pq_coin_type()}'/0'/0'/{i}'"
         intpath = self.get_address_index(address)
         if intpath is None:
             return None
@@ -3886,6 +4144,8 @@ class Deterministic_Wallet(Abstract_Wallet):
         return self.get_master_public_key()
 
     def get_txin_type(self, address=None):
+        if address and self.is_pq_address_mine(address):
+            return 'pq-p2sh' if self._pq_maps()[address][1] else 'pq'
         return self.txin_type
 
 
@@ -3897,6 +4157,8 @@ class Simple_Deterministic_Wallet(Simple_Wallet, Deterministic_Wallet):
         Deterministic_Wallet.__init__(self, db, config=config)
 
     def get_public_key(self, address):
+        if self.is_pq_address_mine(address):
+            raise UserFacingException(_('Post-quantum addresses have no secp256k1 public key.'))
         sequence = self.get_address_index(address)
         pubkeys = self.derive_pubkeys(*sequence)
         return pubkeys[0]

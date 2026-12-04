@@ -1018,6 +1018,29 @@ def get_singlesig_descriptor_from_legacy_leaf(*, pubkey: str, script_type: str) 
         raise NotImplementedError(f"unexpected {script_type=}")
 
 
+class PQSizeDescriptor(Descriptor):
+    """Size-only stand-in for a post-quantum (pq_v2) input: the witness of an ML-DSA spend of a
+    two-leaf output. Used only to estimate sizes; PQ inputs are signed by the wallet's PQ code."""
+    def __init__(self, root: bytes = bytes(32)) -> None:
+        super().__init__([], [], "pq")
+        self.root = root
+
+    def expand(self, *, pos: Optional[int] = None) -> "ExpandedScripts":
+        return ExpandedScripts(output_script=bytes([opcodes.OP_2, 32]) + self.root)
+
+    def _satisfy_inner(self, *, sigdata=None, allow_dummy=False) -> ScriptSolutionInner:
+        if not allow_dummy:
+            raise MissingSolutionPiece("PQ inputs are signed by the wallet's PQ code")
+        from .pq import MLDSA_SIG_BYTES, MLDSA_PK_BYTES
+        return ScriptSolutionInner(witness_items=(bytes(MLDSA_SIG_BYTES), bytes(MLDSA_PK_BYTES), bytes(33)))
+
+    def get_satisfaction_progress(self, *, sigdata=None) -> Tuple[int, int]:
+        return 0, 1
+
+    def is_segwit(self) -> bool:
+        return True
+
+
 def create_dummy_descriptor_from_address(addr: Optional[str]) -> 'Descriptor':
     # It's not possible to tell the script type in general just from an address.
     # - "1" addresses are of course p2pkh
@@ -1042,6 +1065,8 @@ def create_dummy_descriptor_from_address(addr: Optional[str]) -> 'Descriptor':
             return 'p2pkh'  # token-controlled: a preimage push, about the size of a key-hash scriptSig
         raise Exception(f'unrecognized address: {repr(addr)}')
 
+    if addr is not None and bitcoin.is_segwit_address(addr):
+        return PQSizeDescriptor()  # the only witness addresses of these chains are PQ ones
     script_type = guess_script_type(addr)
     # guess pubkey-len to be 33-bytes:
     pubkey = ecc.GENERATOR.get_public_key_bytes(compressed=True).hex()
