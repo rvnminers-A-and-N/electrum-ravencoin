@@ -1,0 +1,3422 @@
+{
+ "txid": "ecd1378bc9dc130008f00d58db5d26f60db55934a49b949af7e6f6a8da2a2beb",
+ "snapshot": "16a0eeb0791b6c92451fd284dd9f599e0a7dbe7f6ebea6e2d2d06c7f74aec112",
+ "block": "496aca80e4d8f29fb8e8cd816c3afb48d3f103970b3a2ee1600c08ca67326dee",
+ "genesis": "aeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e",
+ "message": "AssetVote1 ecd1378bc9dc130008f00d58db5d26f60db55934a49b949af7e6f6a8da2a2beb 16a0eeb0791b6c92451fd284dd9f599e0a7dbe7f6ebea6e2d2d06c7f74aec112 mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq 1 7",
+ "payloads": [
+  {
+   "name": "proposal",
+   "script": "6a374156010101e803000050c30000d007881343cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008564f5445434f",
+   "proposal": {
+    "options": 2,
+    "method": "single",
+    "ballots": "chain",
+    "snapshot_height": 1000,
+    "end_height": 50000,
+    "quorum": 2000,
+    "threshold": 5000,
+    "document_hash": "43cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008",
+    "asset_name": "VOTECO"
+   },
+   "ballot": null
+  },
+  {
+   "name": "largest proposal",
+   "script": "6a4c4f415601013fe803000050c300001027102743cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008414141414141414141414141414141414141414141414141414141414141",
+   "proposal": {
+    "options": 16,
+    "method": "approval",
+    "ballots": "signed",
+    "snapshot_height": 1000,
+    "end_height": 50000,
+    "quorum": 10000,
+    "threshold": 10000,
+    "document_hash": "43cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008",
+    "asset_name": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+   },
+   "ballot": null
+  },
+  {
+   "name": "80 bytes, restricted name",
+   "script": "6a4c504156010101e803000050c30000d007881343cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e2400824414141414141414141414141414141414141414141414141414141414141",
+   "proposal": {
+    "options": 2,
+    "method": "single",
+    "ballots": "chain",
+    "snapshot_height": 1000,
+    "end_height": 50000,
+    "quorum": 2000,
+    "threshold": 5000,
+    "document_hash": "43cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008",
+    "asset_name": "$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+   },
+   "ballot": null
+  },
+  {
+   "name": "81 bytes",
+   "script": "6a4c514156010101e803000050c30000d007881343cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e240082441414141414141414141414141414141414141414141414141414141414141",
+   "proposal": null,
+   "ballot": null
+  },
+  {
+   "name": "sub asset",
+   "script": "6a3d4156010101e803000050c30000d007881343cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008564f5445434f2f424f415244",
+   "proposal": {
+    "options": 2,
+    "method": "single",
+    "ballots": "chain",
+    "snapshot_height": 1000,
+    "end_height": 50000,
+    "quorum": 2000,
+    "threshold": 5000,
+    "document_hash": "43cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008",
+    "asset_name": "VOTECO/BOARD"
+   },
+   "ballot": null
+  },
+  {
+   "name": "unique assets of a root",
+   "script": "6a384156010101e803000050c30000d007881343cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008564f5445434f23",
+   "proposal": {
+    "options": 2,
+    "method": "single",
+    "ballots": "chain",
+    "snapshot_height": 1000,
+    "end_height": 50000,
+    "quorum": 2000,
+    "threshold": 5000,
+    "document_hash": "43cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008",
+    "asset_name": "VOTECO#"
+   },
+   "ballot": null
+  },
+  {
+   "name": "qualifier",
+   "script": "6a384156010101e803000050c30000d007881343cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008234d454d424552",
+   "proposal": {
+    "options": 2,
+    "method": "single",
+    "ballots": "chain",
+    "snapshot_height": 1000,
+    "end_height": 50000,
+    "quorum": 2000,
+    "threshold": 5000,
+    "document_hash": "43cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008",
+    "asset_name": "#MEMBER"
+   },
+   "ballot": null
+  },
+  {
+   "name": "bad version",
+   "script": "6a374156020101e803000050c30000d007881343cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008564f5445434f",
+   "proposal": null,
+   "ballot": null
+  },
+  {
+   "name": "unknown type",
+   "script": "6a374156010301e803000050c30000d007881343cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008564f5445434f",
+   "proposal": null,
+   "ballot": null
+  },
+  {
+   "name": "flag bit 6",
+   "script": "6a374156010141e803000050c30000d007881343cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008564f5445434f",
+   "proposal": null,
+   "ballot": null
+  },
+  {
+   "name": "one option",
+   "script": "6a374156010100e803000050c30000d007881343cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008564f5445434f",
+   "proposal": null,
+   "ballot": null
+  },
+  {
+   "name": "no name",
+   "script": "6a314156010101e803000050c30000d007881343cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008",
+   "proposal": null,
+   "ballot": null
+  },
+  {
+   "name": "quorum over 10000",
+   "script": "6a374156010101e803000050c300001127881343cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008564f5445434f",
+   "proposal": null,
+   "ballot": null
+  },
+  {
+   "name": "threshold over 10000",
+   "script": "6a374156010101e803000050c30000d007112743cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008564f5445434f",
+   "proposal": null,
+   "ballot": null
+  },
+  {
+   "name": "end at snapshot",
+   "script": "6a374156010101e8030000e8030000d007881343cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008564f5445434f",
+   "proposal": null,
+   "ballot": null
+  },
+  {
+   "name": "snapshot 0",
+   "script": "6a3741560101010000000050c30000d007881343cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008564f5445434f",
+   "proposal": null,
+   "ballot": null
+  },
+  {
+   "name": "end over 31 bits",
+   "script": "6a374156010101e803000000000080d007881343cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008564f5445434f",
+   "proposal": null,
+   "ballot": null
+  },
+  {
+   "name": "wrong magic",
+   "script": "6a374157010101e803000050c30000d007881343cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008564f5445434f",
+   "proposal": null,
+   "ballot": null
+  },
+  {
+   "name": "not minimal",
+   "script": "6a4d37004156010101e803000050c30000d007881343cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008564f5445434f",
+   "proposal": null,
+   "ballot": null
+  },
+  {
+   "name": "two pushes",
+   "script": "6a374156010101e803000050c30000d007881343cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008564f5445434f0100",
+   "proposal": null,
+   "ballot": null
+  },
+  {
+   "name": "no OP_RETURN",
+   "script": "374156010101e803000050c30000d007881343cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008564f5445434f",
+   "proposal": null,
+   "ballot": null
+  },
+  {
+   "name": "ballot",
+   "script": "6a2e41560102eb2b2adaa8f6e6f79a949ba43459b50df6265ddb580df0080013dcc98b37d1ec12c1ae747f6cd0d20100",
+   "proposal": null,
+   "ballot": {
+    "proposal": "ecd1378bc9dc130008f00d58db5d26f60db55934a49b949af7e6f6a8da2a2beb",
+    "snapshot_tag": "12c1ae747f6cd0d2",
+    "choice": 1
+   }
+  },
+  {
+   "name": "ballot abstain",
+   "script": "6a2e41560102eb2b2adaa8f6e6f79a949ba43459b50df6265ddb580df0080013dcc98b37d1ec12c1ae747f6cd0d2ffff",
+   "proposal": null,
+   "ballot": {
+    "proposal": "ecd1378bc9dc130008f00d58db5d26f60db55934a49b949af7e6f6a8da2a2beb",
+    "snapshot_tag": "12c1ae747f6cd0d2",
+    "choice": 65535
+   }
+  },
+  {
+   "name": "ballot too long",
+   "script": "6a2f41560102eb2b2adaa8f6e6f79a949ba43459b50df6265ddb580df0080013dcc98b37d1ec12c1ae747f6cd0d2010000",
+   "proposal": null,
+   "ballot": null
+  },
+  {
+   "name": "ballot too short",
+   "script": "6a2d41560102eb2b2adaa8f6e6f79a949ba43459b50df6265ddb580df0080013dcc98b37d1ec12c1ae747f6cd0d201",
+   "proposal": null,
+   "ballot": null
+  }
+ ],
+ "scripts": {
+  "rvn": [
+   {
+    "name": "coin p2pkh",
+    "script": "76a914000102030405060708090a0b0c0d0e0f1011121388ac",
+    "holder": "mfWyW5fc9NUj75YAnFgoRLrjxgLDn2MMth",
+    "asset": null,
+    "amount": null
+   },
+   {
+    "name": "coin p2sh",
+    "script": "a9141415161718191a1b1c1d1e1f202122232425262787",
+    "holder": "2Mu5QmDowa5A6NSnus2TRf4yaMKc3TqxMbV",
+    "asset": null,
+    "amount": null
+   },
+   {
+    "name": "transfer",
+    "script": "76a914000102030405060708090a0b0c0d0e0f1011121388acc01372766e7406564f5445434f341cdcdf0200000075",
+    "holder": "mfWyW5fc9NUj75YAnFgoRLrjxgLDn2MMth",
+    "asset": "VOTECO",
+    "amount": 12345678900
+   },
+   {
+    "name": "transfer p2sh",
+    "script": "a9141415161718191a1b1c1d1e1f202122232425262787c01372766e7406564f5445434f341cdcdf0200000075",
+    "holder": null,
+    "asset": null,
+    "amount": null
+   },
+   {
+    "name": "transfer with message and expiry",
+    "script": "76a914000102030405060708090a0b0c0d0e0f1011121388acc04c5572766e741e414141414141414141414141414141414141414141414141414141414141010000000000000012200505050505050505050505050505050505050505050505050505050505050505630000000000000075",
+    "holder": "mfWyW5fc9NUj75YAnFgoRLrjxgLDn2MMth",
+    "asset": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "amount": 1
+   },
+   {
+    "name": "issue",
+    "script": "76a914000102030405060708090a0b0c0d0e0f1011121388acc01672766e7106564f5445434f341cdcdf0200000008010075",
+    "holder": "mfWyW5fc9NUj75YAnFgoRLrjxgLDn2MMth",
+    "asset": "VOTECO",
+    "amount": 12345678900
+   },
+   {
+    "name": "owner",
+    "script": "76a914000102030405060708090a0b0c0d0e0f1011121388acc00c72766e6f07564f5445434f2175",
+    "holder": "mfWyW5fc9NUj75YAnFgoRLrjxgLDn2MMth",
+    "asset": "VOTECO!",
+    "amount": 100000000
+   },
+   {
+    "name": "reissue",
+    "script": "76a914000102030405060708090a0b0c0d0e0f1011121388acc01572766e7206564f5445434f341cdcdf02000000080175",
+    "holder": "mfWyW5fc9NUj75YAnFgoRLrjxgLDn2MMth",
+    "asset": "VOTECO",
+    "amount": 12345678900
+   },
+   {
+    "name": "other base",
+    "script": "76a914000102030405060708090a0b0c0d0e0f101112138777c01372766e7406564f5445434f341cdcdf0200000075",
+    "holder": null,
+    "asset": "VOTECO",
+    "amount": 12345678900
+   },
+   {
+    "name": "unknown letter",
+    "script": "76a914000102030405060708090a0b0c0d0e0f1011121388acc01372766e7806564f5445434f341cdcdf0200000075",
+    "holder": "mfWyW5fc9NUj75YAnFgoRLrjxgLDn2MMth",
+    "asset": null,
+    "amount": null
+   },
+   {
+    "name": "cut off",
+    "script": "76a914000102030405060708090a0b0c0d0e0f1011121388acc01372766e",
+    "holder": null,
+    "asset": null,
+    "amount": null
+   },
+   {
+    "name": "no amount",
+    "script": "76a914000102030405060708090a0b0c0d0e0f1011121388acc00b72766e7406564f5445434f75",
+    "holder": "mfWyW5fc9NUj75YAnFgoRLrjxgLDn2MMth",
+    "asset": null,
+    "amount": null
+   },
+   {
+    "name": "negative",
+    "script": "76a914000102030405060708090a0b0c0d0e0f1011121388acc01372766e7406564f5445434fffffffffffffffff75",
+    "holder": "mfWyW5fc9NUj75YAnFgoRLrjxgLDn2MMth",
+    "asset": null,
+    "amount": null
+   },
+   {
+    "name": "other chain",
+    "script": "76a914000102030405060708090a0b0c0d0e0f1011121388acc0136576727406564f5445434f341cdcdf0200000075",
+    "holder": null,
+    "asset": null,
+    "amount": null
+   }
+  ],
+  "evr": [
+   {
+    "name": "coin p2pkh",
+    "script": "76a914000102030405060708090a0b0c0d0e0f1011121388ac",
+    "holder": "mfWyW5fc9NUj75YAnFgoRLrjxgLDn2MMth",
+    "asset": null,
+    "amount": null
+   },
+   {
+    "name": "coin p2sh",
+    "script": "a9141415161718191a1b1c1d1e1f202122232425262787",
+    "holder": "2Mu5QmDowa5A6NSnus2TRf4yaMKc3TqxMbV",
+    "asset": null,
+    "amount": null
+   },
+   {
+    "name": "transfer",
+    "script": "76a914000102030405060708090a0b0c0d0e0f1011121388acc0136576727406564f5445434f341cdcdf0200000075",
+    "holder": "mfWyW5fc9NUj75YAnFgoRLrjxgLDn2MMth",
+    "asset": "VOTECO",
+    "amount": 12345678900
+   },
+   {
+    "name": "transfer p2sh",
+    "script": "a9141415161718191a1b1c1d1e1f202122232425262787c0136576727406564f5445434f341cdcdf0200000075",
+    "holder": "2Mu5QmDowa5A6NSnus2TRf4yaMKc3TqxMbV",
+    "asset": "VOTECO",
+    "amount": 12345678900
+   },
+   {
+    "name": "transfer with message and expiry",
+    "script": "76a914000102030405060708090a0b0c0d0e0f1011121388acc04c55657672741e414141414141414141414141414141414141414141414141414141414141010000000000000012200505050505050505050505050505050505050505050505050505050505050505630000000000000075",
+    "holder": "mfWyW5fc9NUj75YAnFgoRLrjxgLDn2MMth",
+    "asset": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+    "amount": 1
+   },
+   {
+    "name": "issue",
+    "script": "76a914000102030405060708090a0b0c0d0e0f1011121388acc0166576727106564f5445434f341cdcdf0200000008010075",
+    "holder": "mfWyW5fc9NUj75YAnFgoRLrjxgLDn2MMth",
+    "asset": "VOTECO",
+    "amount": 12345678900
+   },
+   {
+    "name": "owner",
+    "script": "76a914000102030405060708090a0b0c0d0e0f1011121388acc00c6576726f07564f5445434f2175",
+    "holder": "mfWyW5fc9NUj75YAnFgoRLrjxgLDn2MMth",
+    "asset": "VOTECO!",
+    "amount": 100000000
+   },
+   {
+    "name": "reissue",
+    "script": "76a914000102030405060708090a0b0c0d0e0f1011121388acc0156576727206564f5445434f341cdcdf02000000080175",
+    "holder": "mfWyW5fc9NUj75YAnFgoRLrjxgLDn2MMth",
+    "asset": "VOTECO",
+    "amount": 12345678900
+   },
+   {
+    "name": "other base",
+    "script": "76a914000102030405060708090a0b0c0d0e0f101112138777c0136576727406564f5445434f341cdcdf0200000075",
+    "holder": null,
+    "asset": "VOTECO",
+    "amount": 12345678900
+   },
+   {
+    "name": "unknown letter",
+    "script": "76a914000102030405060708090a0b0c0d0e0f1011121388acc0136576727806564f5445434f341cdcdf0200000075",
+    "holder": "mfWyW5fc9NUj75YAnFgoRLrjxgLDn2MMth",
+    "asset": null,
+    "amount": null
+   },
+   {
+    "name": "cut off",
+    "script": "76a914000102030405060708090a0b0c0d0e0f1011121388acc013657672",
+    "holder": null,
+    "asset": null,
+    "amount": null
+   },
+   {
+    "name": "no amount",
+    "script": "76a914000102030405060708090a0b0c0d0e0f1011121388acc00b6576727406564f5445434f75",
+    "holder": "mfWyW5fc9NUj75YAnFgoRLrjxgLDn2MMth",
+    "asset": null,
+    "amount": null
+   },
+   {
+    "name": "negative",
+    "script": "76a914000102030405060708090a0b0c0d0e0f1011121388acc0136576727406564f5445434fffffffffffffffff75",
+    "holder": "mfWyW5fc9NUj75YAnFgoRLrjxgLDn2MMth",
+    "asset": null,
+    "amount": null
+   },
+   {
+    "name": "other chain",
+    "script": "76a914000102030405060708090a0b0c0d0e0f1011121388acc01372766e7406564f5445434f341cdcdf0200000075",
+    "holder": null,
+    "asset": null,
+    "amount": null
+   }
+  ]
+ },
+ "inputs": [
+  {
+   "name": "p2pkh ALL",
+   "scriptSig": "093006020101020101012103f771877964fa2ce401d87bc2558a0df1e6921acef99389f059712b32cfda35fd",
+   "witness": [],
+   "signed": true
+  },
+  {
+   "name": "p2pkh NONE",
+   "scriptSig": "093006020101020101022103f771877964fa2ce401d87bc2558a0df1e6921acef99389f059712b32cfda35fd",
+   "witness": [],
+   "signed": false
+  },
+  {
+   "name": "p2pkh SINGLE",
+   "scriptSig": "093006020101020101032103f771877964fa2ce401d87bc2558a0df1e6921acef99389f059712b32cfda35fd",
+   "witness": [],
+   "signed": false
+  },
+  {
+   "name": "p2pkh ALL|ANYONECANPAY",
+   "scriptSig": "093006020101020101812103f771877964fa2ce401d87bc2558a0df1e6921acef99389f059712b32cfda35fd",
+   "witness": [],
+   "signed": false
+  },
+  {
+   "name": "undefined type 0",
+   "scriptSig": "093006020101020101002103f771877964fa2ce401d87bc2558a0df1e6921acef99389f059712b32cfda35fd",
+   "witness": [],
+   "signed": false
+  },
+  {
+   "name": "multisig ALL",
+   "scriptSig": "00093006020101020101010930060201010201010125512103f771877964fa2ce401d87bc2558a0df1e6921acef99389f059712b32cfda35fd51ae",
+   "witness": [],
+   "signed": true
+  },
+  {
+   "name": "multisig one SINGLE|ANYONECANPAY",
+   "scriptSig": "00093006020101020101010930060201010201018325512103f771877964fa2ce401d87bc2558a0df1e6921acef99389f059712b32cfda35fd51ae",
+   "witness": [],
+   "signed": false
+  },
+  {
+   "name": "no signature",
+   "scriptSig": "0673656372657425512103f771877964fa2ce401d87bc2558a0df1e6921acef99389f059712b32cfda35fd51ae",
+   "witness": [],
+   "signed": false
+  },
+  {
+   "name": "empty",
+   "scriptSig": "",
+   "witness": [],
+   "signed": false
+  },
+  {
+   "name": "witness ALL",
+   "scriptSig": "2200200707070707070707070707070707070707070707070707070707070707070707",
+   "witness": [
+    "",
+    "300602010102010101",
+    "512103f771877964fa2ce401d87bc2558a0df1e6921acef99389f059712b32cfda35fd51ae"
+   ],
+   "signed": true
+  },
+  {
+   "name": "witness NONE",
+   "scriptSig": "2200200707070707070707070707070707070707070707070707070707070707070707",
+   "witness": [
+    "",
+    "300602010102010102",
+    "512103f771877964fa2ce401d87bc2558a0df1e6921acef99389f059712b32cfda35fd51ae"
+   ],
+   "signed": false
+  },
+  {
+   "name": "bad DER is no signature",
+   "scriptSig": "093007020101020101012103f771877964fa2ce401d87bc2558a0df1e6921acef99389f059712b32cfda35fd",
+   "witness": [],
+   "signed": false
+  },
+  {
+   "name": "not push only",
+   "scriptSig": "0930060201010201010176",
+   "witness": [],
+   "signed": false
+  }
+ ],
+ "freezes": [
+  {
+   "name": "freeze",
+   "script": "c014000102030405060708090a0b0c0d0e0f10111213090724564f5445434f01",
+   "asset": "$VOTECO",
+   "freeze": true,
+   "holder": "mfWyW5fc9NUj75YAnFgoRLrjxgLDn2MMth"
+  },
+  {
+   "name": "unfreeze",
+   "script": "c014000102030405060708090a0b0c0d0e0f10111213090724564f5445434f00",
+   "asset": "$VOTECO",
+   "freeze": false,
+   "holder": "mfWyW5fc9NUj75YAnFgoRLrjxgLDn2MMth"
+  },
+  {
+   "name": "longest name",
+   "script": "c014000102030405060708090a0b0c0d0e0f10111213211f2441414141414141414141414141414141414141414141414141414141414101",
+   "asset": "$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+   "freeze": true,
+   "holder": "mfWyW5fc9NUj75YAnFgoRLrjxgLDn2MMth"
+  },
+  {
+   "name": "global freeze",
+   "script": "c05050090724564f5445434f01",
+   "asset": "$VOTECO",
+   "freeze": true,
+   "holder": null
+  },
+  {
+   "name": "global unfreeze",
+   "script": "c05050090724564f5445434f00",
+   "asset": "$VOTECO",
+   "freeze": false,
+   "holder": null
+  },
+  {
+   "name": "tag",
+   "script": "c014000102030405060708090a0b0c0d0e0f101112130907234d454d42455201",
+   "asset": null,
+   "freeze": null,
+   "holder": null
+  },
+  {
+   "name": "bad flag",
+   "script": "c014000102030405060708090a0b0c0d0e0f10111213090724564f5445434f02",
+   "asset": null,
+   "freeze": null,
+   "holder": null
+  },
+  {
+   "name": "cut off",
+   "script": "c014000102030405060708090a0b0c0d0e0f10111213090724564f5445434f",
+   "asset": null,
+   "freeze": null,
+   "holder": null
+  },
+  {
+   "name": "verifier",
+   "script": "c0500807234d454d424552",
+   "asset": null,
+   "freeze": null,
+   "holder": null
+  },
+  {
+   "name": "typed form of assets_v2",
+   "script": "c01502000102030405060708090a0b0c0d0e0f10111213090724564f5445434f01",
+   "asset": null,
+   "freeze": null,
+   "holder": null
+  },
+  {
+   "name": "empty",
+   "script": "",
+   "asset": null,
+   "freeze": null,
+   "holder": null
+  }
+ ],
+ "freeze_history": [
+  {
+   "changes": [
+    [
+     "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD",
+     true
+    ],
+    [
+     "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD",
+     true
+    ]
+   ],
+   "frozen": [
+    "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD"
+   ],
+   "global": false
+  },
+  {
+   "changes": [
+    [
+     "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+     true
+    ]
+   ],
+   "frozen": [
+    "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+    "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD"
+   ],
+   "global": false
+  },
+  {
+   "changes": [
+    [
+     "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD",
+     false
+    ],
+    [
+     "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD",
+     false
+    ]
+   ],
+   "frozen": [
+    "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ"
+   ],
+   "global": false
+  },
+  {
+   "changes": [
+    [
+     "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+     true
+    ],
+    [
+     "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+     true
+    ]
+   ],
+   "frozen": [
+    "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+    "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP"
+   ],
+   "global": false
+  },
+  {
+   "changes": [
+    [
+     "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+     true
+    ],
+    [
+     "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+     true
+    ],
+    [
+     "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+     false
+    ],
+    [
+     "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+     false
+    ],
+    [
+     "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+     true
+    ],
+    [
+     "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+     true
+    ],
+    [
+     null,
+     true
+    ],
+    [
+     null,
+     true
+    ]
+   ],
+   "frozen": [
+    "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+    "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+    "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F"
+   ],
+   "global": true
+  },
+  {
+   "changes": [
+    [
+     "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+     true
+    ],
+    [
+     "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+     true
+    ]
+   ],
+   "frozen": [
+    "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+    "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+    "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+    "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP"
+   ],
+   "global": true
+  },
+  {
+   "changes": [
+    [
+     "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD",
+     true
+    ],
+    [
+     "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD",
+     true
+    ],
+    [
+     "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+     false
+    ],
+    [
+     null,
+     false
+    ],
+    [
+     null,
+     false
+    ]
+   ],
+   "frozen": [
+    "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+    "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+    "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+    "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD"
+   ],
+   "global": false
+  },
+  {
+   "changes": [],
+   "frozen": [
+    "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+    "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+    "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+    "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD"
+   ],
+   "global": false
+  },
+  {
+   "changes": [],
+   "frozen": [
+    "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+    "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+    "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+    "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD"
+   ],
+   "global": false
+  },
+  {
+   "changes": [
+    [
+     "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+     false
+    ]
+   ],
+   "frozen": [
+    "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+    "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+    "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD"
+   ],
+   "global": false
+  },
+  {
+   "changes": [
+    [
+     "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD",
+     false
+    ],
+    [
+     "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD",
+     false
+    ],
+    [
+     "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+     true
+    ],
+    [
+     "n1Cs57LoyvCcNijJ2YpbdRwfKgZx6nFWdP",
+     true
+    ]
+   ],
+   "frozen": [
+    "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+    "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+    "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+    "n1Cs57LoyvCcNijJ2YpbdRwfKgZx6nFWdP"
+   ],
+   "global": false
+  },
+  {
+   "changes": [
+    [
+     "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+     false
+    ],
+    [
+     "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+     false
+    ],
+    [
+     "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+     true
+    ],
+    [
+     "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+     true
+    ]
+   ],
+   "frozen": [
+    "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+    "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+    "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+    "n1Cs57LoyvCcNijJ2YpbdRwfKgZx6nFWdP"
+   ],
+   "global": false
+  },
+  {
+   "changes": [
+    [
+     "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD",
+     true
+    ],
+    [
+     "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD",
+     true
+    ],
+    [
+     "n1Cs57LoyvCcNijJ2YpbdRwfKgZx6nFWdP",
+     false
+    ],
+    [
+     "n1Cs57LoyvCcNijJ2YpbdRwfKgZx6nFWdP",
+     false
+    ],
+    [
+     "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+     false
+    ]
+   ],
+   "frozen": [
+    "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+    "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+    "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD"
+   ],
+   "global": false
+  },
+  {
+   "changes": [
+    [
+     "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD",
+     false
+    ],
+    [
+     "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+     true
+    ],
+    [
+     "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+     true
+    ],
+    [
+     "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+     true
+    ],
+    [
+     "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+     false
+    ],
+    [
+     null,
+     true
+    ]
+   ],
+   "frozen": [
+    "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+    "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+    "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP"
+   ],
+   "global": true
+  },
+  {
+   "changes": [
+    [
+     null,
+     false
+    ],
+    [
+     null,
+     false
+    ]
+   ],
+   "frozen": [
+    "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+    "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+    "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP"
+   ],
+   "global": false
+  },
+  {
+   "changes": [
+    [
+     "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD",
+     true
+    ],
+    [
+     "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+     false
+    ],
+    [
+     "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+     true
+    ],
+    [
+     "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+     true
+    ],
+    [
+     null,
+     true
+    ]
+   ],
+   "frozen": [
+    "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+    "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+    "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+    "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD"
+   ],
+   "global": true
+  },
+  {
+   "changes": [
+    [
+     "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+     true
+    ],
+    [
+     "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+     false
+    ],
+    [
+     "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+     false
+    ],
+    [
+     "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+     false
+    ]
+   ],
+   "frozen": [
+    "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+    "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+    "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD"
+   ],
+   "global": true
+  },
+  {
+   "changes": [
+    [
+     "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD",
+     false
+    ],
+    [
+     "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+     true
+    ],
+    [
+     "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+     true
+    ]
+   ],
+   "frozen": [
+    "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+    "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+    "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP"
+   ],
+   "global": true
+  },
+  {
+   "changes": [],
+   "frozen": [
+    "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+    "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+    "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP"
+   ],
+   "global": true
+  },
+  {
+   "changes": [
+    [
+     "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+     false
+    ],
+    [
+     "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+     false
+    ]
+   ],
+   "frozen": [
+    "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+    "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP"
+   ],
+   "global": true
+  },
+  {
+   "changes": [
+    [
+     "n1Cs57LoyvCcNijJ2YpbdRwfKgZx6nFWdP",
+     true
+    ],
+    [
+     "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+     false
+    ],
+    [
+     "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+     false
+    ],
+    [
+     null,
+     false
+    ],
+    [
+     null,
+     false
+    ]
+   ],
+   "frozen": [
+    "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+    "n1Cs57LoyvCcNijJ2YpbdRwfKgZx6nFWdP"
+   ],
+   "global": false
+  },
+  {
+   "changes": [
+    [
+     "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+     false
+    ],
+    [
+     "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+     false
+    ],
+    [
+     null,
+     true
+    ],
+    [
+     null,
+     true
+    ]
+   ],
+   "frozen": [
+    "n1Cs57LoyvCcNijJ2YpbdRwfKgZx6nFWdP"
+   ],
+   "global": true
+  },
+  {
+   "changes": [
+    [
+     "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD",
+     true
+    ],
+    [
+     "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD",
+     true
+    ],
+    [
+     "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+     true
+    ],
+    [
+     "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+     true
+    ]
+   ],
+   "frozen": [
+    "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+    "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+    "n1Cs57LoyvCcNijJ2YpbdRwfKgZx6nFWdP",
+    "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD"
+   ],
+   "global": true
+  },
+  {
+   "changes": [
+    [
+     "n1Cs57LoyvCcNijJ2YpbdRwfKgZx6nFWdP",
+     false
+    ]
+   ],
+   "frozen": [
+    "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+    "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+    "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD"
+   ],
+   "global": true
+  },
+  {
+   "changes": [
+    [
+     "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+     true
+    ],
+    [
+     "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+     false
+    ],
+    [
+     null,
+     false
+    ],
+    [
+     null,
+     false
+    ]
+   ],
+   "frozen": [
+    "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+    "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+    "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD"
+   ],
+   "global": false
+  },
+  {
+   "changes": [
+    [
+     null,
+     true
+    ],
+    [
+     null,
+     true
+    ]
+   ],
+   "frozen": [
+    "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+    "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+    "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD"
+   ],
+   "global": true
+  },
+  {
+   "changes": [
+    [
+     "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD",
+     false
+    ],
+    [
+     "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD",
+     false
+    ],
+    [
+     "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+     false
+    ],
+    [
+     "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+     false
+    ],
+    [
+     null,
+     false
+    ],
+    [
+     null,
+     false
+    ]
+   ],
+   "frozen": [
+    "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F"
+   ],
+   "global": false
+  },
+  {
+   "changes": [
+    [
+     "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+     false
+    ],
+    [
+     "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+     false
+    ],
+    [
+     null,
+     true
+    ],
+    [
+     null,
+     true
+    ]
+   ],
+   "frozen": [],
+   "global": true
+  },
+  {
+   "changes": [
+    [
+     "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+     true
+    ],
+    [
+     "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+     true
+    ],
+    [
+     "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+     true
+    ],
+    [
+     "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+     true
+    ]
+   ],
+   "frozen": [
+    "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+    "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+    "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP"
+   ],
+   "global": true
+  },
+  {
+   "changes": [
+    [
+     "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD",
+     true
+    ],
+    [
+     "n1Cs57LoyvCcNijJ2YpbdRwfKgZx6nFWdP",
+     true
+    ],
+    [
+     "n1Cs57LoyvCcNijJ2YpbdRwfKgZx6nFWdP",
+     true
+    ],
+    [
+     "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+     false
+    ],
+    [
+     "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+     false
+    ],
+    [
+     "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+     true
+    ],
+    [
+     null,
+     false
+    ]
+   ],
+   "frozen": [
+    "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+    "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+    "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+    "n1Cs57LoyvCcNijJ2YpbdRwfKgZx6nFWdP",
+    "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD"
+   ],
+   "global": false
+  },
+  {
+   "changes": [
+    [
+     "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+     false
+    ],
+    [
+     "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+     false
+    ]
+   ],
+   "frozen": [
+    "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+    "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+    "n1Cs57LoyvCcNijJ2YpbdRwfKgZx6nFWdP",
+    "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD"
+   ],
+   "global": false
+  },
+  {
+   "changes": [],
+   "frozen": [
+    "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+    "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+    "n1Cs57LoyvCcNijJ2YpbdRwfKgZx6nFWdP",
+    "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD"
+   ],
+   "global": false
+  },
+  {
+   "changes": [
+    [
+     "n1Cs57LoyvCcNijJ2YpbdRwfKgZx6nFWdP",
+     false
+    ]
+   ],
+   "frozen": [
+    "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+    "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+    "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD"
+   ],
+   "global": false
+  },
+  {
+   "changes": [],
+   "frozen": [
+    "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+    "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+    "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD"
+   ],
+   "global": false
+  },
+  {
+   "changes": [
+    [
+     "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+     true
+    ],
+    [
+     "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+     true
+    ]
+   ],
+   "frozen": [
+    "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+    "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+    "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+    "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+    "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD"
+   ],
+   "global": false
+  },
+  {
+   "changes": [
+    [
+     "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+     false
+    ]
+   ],
+   "frozen": [
+    "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+    "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+    "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+    "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD"
+   ],
+   "global": false
+  },
+  {
+   "changes": [
+    [
+     "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+     false
+    ],
+    [
+     null,
+     true
+    ]
+   ],
+   "frozen": [
+    "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+    "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+    "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD"
+   ],
+   "global": true
+  },
+  {
+   "changes": [
+    [
+     "n1Cs57LoyvCcNijJ2YpbdRwfKgZx6nFWdP",
+     true
+    ],
+    [
+     "n1Cs57LoyvCcNijJ2YpbdRwfKgZx6nFWdP",
+     true
+    ]
+   ],
+   "frozen": [
+    "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+    "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+    "n1Cs57LoyvCcNijJ2YpbdRwfKgZx6nFWdP",
+    "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD"
+   ],
+   "global": true
+  },
+  {
+   "changes": [
+    [
+     "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+     true
+    ],
+    [
+     "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+     false
+    ]
+   ],
+   "frozen": [
+    "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+    "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+    "n1Cs57LoyvCcNijJ2YpbdRwfKgZx6nFWdP",
+    "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD"
+   ],
+   "global": true
+  },
+  {
+   "changes": [
+    [
+     "n1Cs57LoyvCcNijJ2YpbdRwfKgZx6nFWdP",
+     false
+    ],
+    [
+     "n1Cs57LoyvCcNijJ2YpbdRwfKgZx6nFWdP",
+     false
+    ]
+   ],
+   "frozen": [
+    "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+    "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+    "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD"
+   ],
+   "global": true
+  },
+  {
+   "changes": [
+    [
+     "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+     false
+    ],
+    [
+     "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+     false
+    ],
+    [
+     "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+     true
+    ],
+    [
+     "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+     true
+    ],
+    [
+     null,
+     false
+    ],
+    [
+     null,
+     false
+    ]
+   ],
+   "frozen": [
+    "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+    "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+    "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD"
+   ],
+   "global": false
+  },
+  {
+   "changes": [
+    [
+     "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD",
+     false
+    ],
+    [
+     "n1Cs57LoyvCcNijJ2YpbdRwfKgZx6nFWdP",
+     true
+    ],
+    [
+     null,
+     true
+    ]
+   ],
+   "frozen": [
+    "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+    "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+    "n1Cs57LoyvCcNijJ2YpbdRwfKgZx6nFWdP"
+   ],
+   "global": true
+  },
+  {
+   "changes": [],
+   "frozen": [
+    "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+    "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+    "n1Cs57LoyvCcNijJ2YpbdRwfKgZx6nFWdP"
+   ],
+   "global": true
+  },
+  {
+   "changes": [
+    [
+     "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD",
+     true
+    ],
+    [
+     "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD",
+     true
+    ],
+    [
+     "n1Cs57LoyvCcNijJ2YpbdRwfKgZx6nFWdP",
+     false
+    ],
+    [
+     null,
+     false
+    ],
+    [
+     null,
+     false
+    ]
+   ],
+   "frozen": [
+    "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+    "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+    "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD"
+   ],
+   "global": false
+  },
+  {
+   "changes": [
+    [
+     "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+     true
+    ],
+    [
+     "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+     true
+    ],
+    [
+     "n1Cs57LoyvCcNijJ2YpbdRwfKgZx6nFWdP",
+     true
+    ],
+    [
+     "n1Cs57LoyvCcNijJ2YpbdRwfKgZx6nFWdP",
+     true
+    ],
+    [
+     "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+     true
+    ],
+    [
+     "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+     false
+    ],
+    [
+     null,
+     true
+    ]
+   ],
+   "frozen": [
+    "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+    "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+    "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+    "n1Cs57LoyvCcNijJ2YpbdRwfKgZx6nFWdP",
+    "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD"
+   ],
+   "global": true
+  },
+  {
+   "changes": [],
+   "frozen": [
+    "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+    "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+    "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+    "n1Cs57LoyvCcNijJ2YpbdRwfKgZx6nFWdP",
+    "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD"
+   ],
+   "global": true
+  },
+  {
+   "changes": [],
+   "frozen": [
+    "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+    "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+    "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+    "n1Cs57LoyvCcNijJ2YpbdRwfKgZx6nFWdP",
+    "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD"
+   ],
+   "global": true
+  },
+  {
+   "changes": [
+    [
+     "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+     false
+    ],
+    [
+     "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+     false
+    ],
+    [
+     "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+     false
+    ],
+    [
+     "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+     false
+    ],
+    [
+     "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+     false
+    ],
+    [
+     "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+     true
+    ],
+    [
+     "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+     true
+    ]
+   ],
+   "frozen": [
+    "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+    "n1Cs57LoyvCcNijJ2YpbdRwfKgZx6nFWdP",
+    "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD"
+   ],
+   "global": true
+  },
+  {
+   "changes": [],
+   "frozen": [
+    "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+    "n1Cs57LoyvCcNijJ2YpbdRwfKgZx6nFWdP",
+    "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD"
+   ],
+   "global": true
+  },
+  {
+   "changes": [
+    [
+     "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD",
+     false
+    ],
+    [
+     "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD",
+     false
+    ],
+    [
+     "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+     true
+    ],
+    [
+     "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+     false
+    ]
+   ],
+   "frozen": [
+    "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+    "n1Cs57LoyvCcNijJ2YpbdRwfKgZx6nFWdP"
+   ],
+   "global": true
+  },
+  {
+   "changes": [
+    [
+     "n1Cs57LoyvCcNijJ2YpbdRwfKgZx6nFWdP",
+     false
+    ]
+   ],
+   "frozen": [
+    "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP"
+   ],
+   "global": true
+  },
+  {
+   "changes": [],
+   "frozen": [
+    "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP"
+   ],
+   "global": true
+  },
+  {
+   "changes": [
+    [
+     "n1Cs57LoyvCcNijJ2YpbdRwfKgZx6nFWdP",
+     true
+    ],
+    [
+     "n1Cs57LoyvCcNijJ2YpbdRwfKgZx6nFWdP",
+     true
+    ],
+    [
+     "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+     true
+    ],
+    [
+     "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+     true
+    ]
+   ],
+   "frozen": [
+    "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+    "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+    "n1Cs57LoyvCcNijJ2YpbdRwfKgZx6nFWdP"
+   ],
+   "global": true
+  },
+  {
+   "changes": [
+    [
+     "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+     true
+    ],
+    [
+     "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+     true
+    ]
+   ],
+   "frozen": [
+    "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+    "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+    "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+    "n1Cs57LoyvCcNijJ2YpbdRwfKgZx6nFWdP"
+   ],
+   "global": true
+  },
+  {
+   "changes": [
+    [
+     "n1Cs57LoyvCcNijJ2YpbdRwfKgZx6nFWdP",
+     false
+    ],
+    [
+     "n1Cs57LoyvCcNijJ2YpbdRwfKgZx6nFWdP",
+     false
+    ],
+    [
+     "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+     true
+    ]
+   ],
+   "frozen": [
+    "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+    "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+    "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+    "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP"
+   ],
+   "global": true
+  },
+  {
+   "changes": [
+    [
+     "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+     false
+    ],
+    [
+     "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+     false
+    ],
+    [
+     "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+     false
+    ],
+    [
+     "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+     false
+    ],
+    [
+     "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+     false
+    ],
+    [
+     "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+     false
+    ]
+   ],
+   "frozen": [],
+   "global": true
+  },
+  {
+   "changes": [
+    [
+     "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+     true
+    ],
+    [
+     "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+     true
+    ],
+    [
+     "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+     true
+    ],
+    [
+     null,
+     false
+    ]
+   ],
+   "frozen": [
+    "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+    "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F"
+   ],
+   "global": false
+  },
+  {
+   "changes": [
+    [
+     "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD",
+     true
+    ],
+    [
+     "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD",
+     true
+    ],
+    [
+     null,
+     true
+    ],
+    [
+     null,
+     true
+    ]
+   ],
+   "frozen": [
+    "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+    "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+    "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD"
+   ],
+   "global": true
+  },
+  {
+   "changes": [
+    [
+     "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD",
+     false
+    ],
+    [
+     "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+     true
+    ],
+    [
+     "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+     false
+    ],
+    [
+     "moboedbt7WKTz8Bjk8Kr6U2uqQkVNdVMeF",
+     false
+    ]
+   ],
+   "frozen": [
+    "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+    "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F"
+   ],
+   "global": true
+  },
+  {
+   "changes": [
+    [
+     "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD",
+     true
+    ],
+    [
+     "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD",
+     true
+    ],
+    [
+     "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+     true
+    ],
+    [
+     "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+     true
+    ],
+    [
+     "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+     false
+    ],
+    [
+     "mgxqyRvam1KHDEcSNAyKyFa4NpWansksdQ",
+     false
+    ]
+   ],
+   "frozen": [
+    "mrXkhYvwsUfTQKZu1RY52VCQ2R41sr5B2F",
+    "mxvN5hEP5R5RP9LqcnEnBgRfijpyD4n6oP",
+    "n2zBiw2RTPPo9rMZXzaFUu6yk8xd6UQoCD"
+   ],
+   "global": true
+  }
+ ],
+ "signed": {
+  "rvn": [
+   {
+    "name": "key",
+    "ballot": {
+     "address": "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     "choice": 1,
+     "sequence": 7,
+     "signatures": [
+      "H3xou9DmNP+iXlHq42aLzrYCu8f5JjKHU7qCgo4RAqqje2s9WahHCKsesGde5k4ToleCn/s8QiPaJ5ZpnnpmtLI="
+     ]
+    },
+    "error": null
+   },
+   {
+    "name": "other key",
+    "ballot": {
+     "address": "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     "choice": 1,
+     "sequence": 7,
+     "signatures": [
+      "ID6ySh+A/Qh2whiAWyEsPO+VjBwa3X7waeOz/GR0TTMcMZ8AAMJb1t3QMsy2lYCxfhTvqWnzl70kUcmUNjz73ag="
+     ]
+    },
+    "error": "bad-signature"
+   },
+   {
+    "name": "other choice",
+    "ballot": {
+     "address": "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     "choice": 0,
+     "sequence": 7,
+     "signatures": [
+      "H3xou9DmNP+iXlHq42aLzrYCu8f5JjKHU7qCgo4RAqqje2s9WahHCKsesGde5k4ToleCn/s8QiPaJ5ZpnnpmtLI="
+     ]
+    },
+    "error": "bad-signature"
+   },
+   {
+    "name": "other sequence",
+    "ballot": {
+     "address": "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     "choice": 1,
+     "sequence": 8,
+     "signatures": [
+      "H3xou9DmNP+iXlHq42aLzrYCu8f5JjKHU7qCgo4RAqqje2s9WahHCKsesGde5k4ToleCn/s8QiPaJ5ZpnnpmtLI="
+     ]
+    },
+    "error": "bad-signature"
+   },
+   {
+    "name": "other snapshot",
+    "ballot": {
+     "address": "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     "choice": 1,
+     "sequence": 7,
+     "signatures": [
+      "IMQ1FkL9o2FQ9kuF3Ml2qLi5bagmk64+LlH+0UYUajkUbSBy8zac42Cn/WP0eWKIHbjnzIZhwkJp7lN0Fpj9BLo="
+     ]
+    },
+    "error": "bad-signature"
+   },
+   {
+    "name": "other proposal",
+    "ballot": {
+     "address": "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     "choice": 1,
+     "sequence": 7,
+     "signatures": [
+      "H343vKVlviJs0VW3SYTqmYSYrdr10dOfNTflWS/zs/HEJtTH+99ZoeFhWUmpfP2bzKOiUqgyOsHBPCFZDurLzcc="
+     ]
+    },
+    "error": "bad-signature"
+   },
+   {
+    "name": "junk added",
+    "ballot": {
+     "address": "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     "choice": 1,
+     "sequence": 7,
+     "signatures": [
+      "AAAA",
+      "H3xou9DmNP+iXlHq42aLzrYCu8f5JjKHU7qCgo4RAqqje2s9WahHCKsesGde5k4ToleCn/s8QiPaJ5ZpnnpmtLI="
+     ]
+    },
+    "error": null
+   },
+   {
+    "name": "not base64",
+    "ballot": {
+     "address": "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     "choice": 1,
+     "sequence": 7,
+     "signatures": [
+      "!!"
+     ]
+    },
+    "error": "bad-signature"
+   },
+   {
+    "name": "no signature",
+    "ballot": {
+     "address": "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     "choice": 1,
+     "sequence": 7,
+     "signatures": []
+    },
+    "error": "bad-signature-count"
+   },
+   {
+    "name": "bad address",
+    "ballot": {
+     "address": "nonsense",
+     "choice": 1,
+     "sequence": 7,
+     "signatures": [
+      "AAAA"
+     ]
+    },
+    "error": "bad-address"
+   },
+   {
+    "name": "2 of 3",
+    "ballot": {
+     "address": "2NFXh29FQUmqmRFucEPmQbNXxbLRTwuz435",
+     "choice": 0,
+     "sequence": 0,
+     "redeem_script": "522103f771877964fa2ce401d87bc2558a0df1e6921acef99389f059712b32cfda35fd2103f039fdcdb728efbbddf4ee452419a988497debb7bd1b42644c5fa66e9af8c8b621026da0e4d65a933e828c9de388005281dfa7e4948895d10c7c3ef617b5e40d97fd53ae",
+     "signatures": [
+      "HzPYIPRnXp/P8Fw541ovbk44en/rRsDu7gQYsuIDrnXNQ7mrdsHjaodh33iiug56Ozgtu5Z/FdaRI3V3XHrzYg4=",
+      "IHdh00ahj60HbswmqqaUPyX1sBn6Irn4nOBjgtD0q7e7GPQKgjr64bT22ULefxsfflWlV3Ror1SBDr5f85O6uLk="
+     ]
+    },
+    "error": null
+   },
+   {
+    "name": "3 of 3 keys",
+    "ballot": {
+     "address": "2NFXh29FQUmqmRFucEPmQbNXxbLRTwuz435",
+     "choice": 0,
+     "sequence": 0,
+     "redeem_script": "522103f771877964fa2ce401d87bc2558a0df1e6921acef99389f059712b32cfda35fd2103f039fdcdb728efbbddf4ee452419a988497debb7bd1b42644c5fa66e9af8c8b621026da0e4d65a933e828c9de388005281dfa7e4948895d10c7c3ef617b5e40d97fd53ae",
+     "signatures": [
+      "HzPYIPRnXp/P8Fw541ovbk44en/rRsDu7gQYsuIDrnXNQ7mrdsHjaodh33iiug56Ozgtu5Z/FdaRI3V3XHrzYg4=",
+      "HykvgduHWkySKWFY2n6PuN+0hqV2onBKERW5RgsjqejAKAz/efmsGmf+OdxcK1gOJPpL+Quz5mTsJxUH7ImKg30=",
+      "IHdh00ahj60HbswmqqaUPyX1sBn6Irn4nOBjgtD0q7e7GPQKgjr64bT22ULefxsfflWlV3Ror1SBDr5f85O6uLk="
+     ]
+    },
+    "error": null
+   },
+   {
+    "name": "1 of 2 needed",
+    "ballot": {
+     "address": "2NFXh29FQUmqmRFucEPmQbNXxbLRTwuz435",
+     "choice": 0,
+     "sequence": 0,
+     "redeem_script": "522103f771877964fa2ce401d87bc2558a0df1e6921acef99389f059712b32cfda35fd2103f039fdcdb728efbbddf4ee452419a988497debb7bd1b42644c5fa66e9af8c8b621026da0e4d65a933e828c9de388005281dfa7e4948895d10c7c3ef617b5e40d97fd53ae",
+     "signatures": [
+      "HykvgduHWkySKWFY2n6PuN+0hqV2onBKERW5RgsjqejAKAz/efmsGmf+OdxcK1gOJPpL+Quz5mTsJxUH7ImKg30="
+     ]
+    },
+    "error": "not-enough-signatures"
+   },
+   {
+    "name": "same key twice",
+    "ballot": {
+     "address": "2NFXh29FQUmqmRFucEPmQbNXxbLRTwuz435",
+     "choice": 0,
+     "sequence": 0,
+     "redeem_script": "522103f771877964fa2ce401d87bc2558a0df1e6921acef99389f059712b32cfda35fd2103f039fdcdb728efbbddf4ee452419a988497debb7bd1b42644c5fa66e9af8c8b621026da0e4d65a933e828c9de388005281dfa7e4948895d10c7c3ef617b5e40d97fd53ae",
+     "signatures": [
+      "HykvgduHWkySKWFY2n6PuN+0hqV2onBKERW5RgsjqejAKAz/efmsGmf+OdxcK1gOJPpL+Quz5mTsJxUH7ImKg30=",
+      "HykvgduHWkySKWFY2n6PuN+0hqV2onBKERW5RgsjqejAKAz/efmsGmf+OdxcK1gOJPpL+Quz5mTsJxUH7ImKg30="
+     ]
+    },
+    "error": "not-enough-signatures"
+   },
+   {
+    "name": "foreign key",
+    "ballot": {
+     "address": "2NFXh29FQUmqmRFucEPmQbNXxbLRTwuz435",
+     "choice": 0,
+     "sequence": 0,
+     "redeem_script": "522103f771877964fa2ce401d87bc2558a0df1e6921acef99389f059712b32cfda35fd2103f039fdcdb728efbbddf4ee452419a988497debb7bd1b42644c5fa66e9af8c8b621026da0e4d65a933e828c9de388005281dfa7e4948895d10c7c3ef617b5e40d97fd53ae",
+     "signatures": [
+      "HzPYIPRnXp/P8Fw541ovbk44en/rRsDu7gQYsuIDrnXNQ7mrdsHjaodh33iiug56Ozgtu5Z/FdaRI3V3XHrzYg4=",
+      "HzdnGvme/W6j/fc1FmYSb984vsNsWuoWgfoIOxdqZbZnLzTysrP9v5p7jWLyfNPHhslobn9//D4ft7gEQmAKHEQ="
+     ]
+    },
+    "error": "not-enough-signatures"
+   },
+   {
+    "name": "wrong script",
+    "ballot": {
+     "address": "2NFXh29FQUmqmRFucEPmQbNXxbLRTwuz435",
+     "choice": 0,
+     "sequence": 0,
+     "redeem_script": "522103f771877964fa2ce401d87bc2558a0df1e6921acef99389f059712b32cfda35fd2103f039fdcdb728efbbddf4ee452419a988497debb7bd1b42644c5fa66e9af8c8b621026da0e4d65a933e828c9de388005281dfa7e4948895d10c7c3ef617b5e40d97fd54ae",
+     "signatures": [
+      "HzPYIPRnXp/P8Fw541ovbk44en/rRsDu7gQYsuIDrnXNQ7mrdsHjaodh33iiug56Ozgtu5Z/FdaRI3V3XHrzYg4=",
+      "HykvgduHWkySKWFY2n6PuN+0hqV2onBKERW5RgsjqejAKAz/efmsGmf+OdxcK1gOJPpL+Quz5mTsJxUH7ImKg30="
+     ]
+    },
+    "error": "bad-redeem-script"
+   },
+   {
+    "name": "key ballot reused",
+    "ballot": {
+     "address": "2NFXh29FQUmqmRFucEPmQbNXxbLRTwuz435",
+     "choice": 1,
+     "sequence": 7,
+     "redeem_script": "522103f771877964fa2ce401d87bc2558a0df1e6921acef99389f059712b32cfda35fd2103f039fdcdb728efbbddf4ee452419a988497debb7bd1b42644c5fa66e9af8c8b621026da0e4d65a933e828c9de388005281dfa7e4948895d10c7c3ef617b5e40d97fd53ae",
+     "signatures": [
+      "H3xou9DmNP+iXlHq42aLzrYCu8f5JjKHU7qCgo4RAqqje2s9WahHCKsesGde5k4ToleCn/s8QiPaJ5ZpnnpmtLI=",
+      "IGF0e4z8esw793nbEIJZsYqLPKhAVSf1Ej6aYLdHPKaPYWATvPKwJ1IcB80jSkh7K1RTWP0ab7JSLCZmRXi8CBo="
+     ]
+    },
+    "error": "not-enough-signatures"
+   },
+   {
+    "name": "one key listed twice",
+    "ballot": {
+     "address": "2MvGujqs4W3XZR7x9hmj7Pf5G2PUbhQdQbs",
+     "choice": 0,
+     "sequence": 0,
+     "redeem_script": "522103f771877964fa2ce401d87bc2558a0df1e6921acef99389f059712b32cfda35fd2103f771877964fa2ce401d87bc2558a0df1e6921acef99389f059712b32cfda35fd52ae",
+     "signatures": [
+      "H/gtBOOtYFu231u3Os3D0/k/hGd70jZnc1i8pbGmAq1bTJYw8SJm9ThCIyIRTMi2VTWk8UmqGJ7lW9nA4P2231g="
+     ]
+    },
+    "error": "not-enough-signatures"
+   },
+   {
+    "name": "not multisig",
+    "ballot": {
+     "address": "2MzbSyh1c6AxLcspb4yAuh6vMR7Zhjps7v6",
+     "choice": 0,
+     "sequence": 0,
+     "redeem_script": "2103f771877964fa2ce401d87bc2558a0df1e6921acef99389f059712b32cfda35fdac",
+     "signatures": [
+      "IPd9Vk/3vwS1jTQ+p91pkFgkRb5Gi4JZ7W2rgqze8RLFQ2On9mm2a8MS/P5RcMxouCg0VAJ4Fe/xrCl0aaVLDNo="
+     ]
+    },
+    "error": "redeem-script-not-multisig"
+   }
+  ],
+  "evr": [
+   {
+    "name": "key",
+    "ballot": {
+     "address": "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     "choice": 1,
+     "sequence": 7,
+     "signatures": [
+      "H4izFuN6eKWtBZlJc0RyXD488KoEBjmRjB5kKjPM4Re2arMtqCVKOiYBjwCu+8KKFVDIT5wkcDssFW2K73jyuTk="
+     ]
+    },
+    "error": null
+   },
+   {
+    "name": "other key",
+    "ballot": {
+     "address": "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     "choice": 1,
+     "sequence": 7,
+     "signatures": [
+      "Hxz6wHG6bi8++TAx1nLnIvgy/uS7DmpgdXwJEWXOFtUKBqjEdWtzGYzqzfIqnqyIkiW3BsG1qgnsYflarddtq78="
+     ]
+    },
+    "error": "bad-signature"
+   },
+   {
+    "name": "other choice",
+    "ballot": {
+     "address": "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     "choice": 0,
+     "sequence": 7,
+     "signatures": [
+      "H4izFuN6eKWtBZlJc0RyXD488KoEBjmRjB5kKjPM4Re2arMtqCVKOiYBjwCu+8KKFVDIT5wkcDssFW2K73jyuTk="
+     ]
+    },
+    "error": "bad-signature"
+   },
+   {
+    "name": "other sequence",
+    "ballot": {
+     "address": "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     "choice": 1,
+     "sequence": 8,
+     "signatures": [
+      "H4izFuN6eKWtBZlJc0RyXD488KoEBjmRjB5kKjPM4Re2arMtqCVKOiYBjwCu+8KKFVDIT5wkcDssFW2K73jyuTk="
+     ]
+    },
+    "error": "bad-signature"
+   },
+   {
+    "name": "other snapshot",
+    "ballot": {
+     "address": "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     "choice": 1,
+     "sequence": 7,
+     "signatures": [
+      "H2oYyuf0r5yMowfhH7sdiFjLM/dUbGOjUjfUouTqvhh1SHqraEIrzyns+I/+pJ8/tmo+Dyo/E1vsf0DVVKHQwmw="
+     ]
+    },
+    "error": "bad-signature"
+   },
+   {
+    "name": "other proposal",
+    "ballot": {
+     "address": "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     "choice": 1,
+     "sequence": 7,
+     "signatures": [
+      "ILy38diHVPwSbNUJEXqYhKYEAXl7m45lUJXUN6XZPnL7IY8ZQ7qVP/qhSQS1d0mKp8ULb6MLhs5MOJHPsRIiP8c="
+     ]
+    },
+    "error": "bad-signature"
+   },
+   {
+    "name": "junk added",
+    "ballot": {
+     "address": "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     "choice": 1,
+     "sequence": 7,
+     "signatures": [
+      "AAAA",
+      "H4izFuN6eKWtBZlJc0RyXD488KoEBjmRjB5kKjPM4Re2arMtqCVKOiYBjwCu+8KKFVDIT5wkcDssFW2K73jyuTk="
+     ]
+    },
+    "error": null
+   },
+   {
+    "name": "not base64",
+    "ballot": {
+     "address": "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     "choice": 1,
+     "sequence": 7,
+     "signatures": [
+      "!!"
+     ]
+    },
+    "error": "bad-signature"
+   },
+   {
+    "name": "no signature",
+    "ballot": {
+     "address": "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     "choice": 1,
+     "sequence": 7,
+     "signatures": []
+    },
+    "error": "bad-signature-count"
+   },
+   {
+    "name": "bad address",
+    "ballot": {
+     "address": "nonsense",
+     "choice": 1,
+     "sequence": 7,
+     "signatures": [
+      "AAAA"
+     ]
+    },
+    "error": "bad-address"
+   },
+   {
+    "name": "2 of 3",
+    "ballot": {
+     "address": "2NFXh29FQUmqmRFucEPmQbNXxbLRTwuz435",
+     "choice": 0,
+     "sequence": 0,
+     "redeem_script": "522103f771877964fa2ce401d87bc2558a0df1e6921acef99389f059712b32cfda35fd2103f039fdcdb728efbbddf4ee452419a988497debb7bd1b42644c5fa66e9af8c8b621026da0e4d65a933e828c9de388005281dfa7e4948895d10c7c3ef617b5e40d97fd53ae",
+     "signatures": [
+      "H32IqFPi9r+J3z3uaaWZw4PVUiJzP5I55qGMYbJ5SSlLCYEy2DQCyCe11GcHOYcDMln5ulhvUd7/6O8MvberKNM=",
+      "IAjKMxPNaSc5LEG3qmHRLlaaN2fmzhMHfwq6usIMylnuCfEHZII0q9qtKNBCY7btt0/ocrpJ69CZkuJgQ4x6dXQ="
+     ]
+    },
+    "error": null
+   },
+   {
+    "name": "3 of 3 keys",
+    "ballot": {
+     "address": "2NFXh29FQUmqmRFucEPmQbNXxbLRTwuz435",
+     "choice": 0,
+     "sequence": 0,
+     "redeem_script": "522103f771877964fa2ce401d87bc2558a0df1e6921acef99389f059712b32cfda35fd2103f039fdcdb728efbbddf4ee452419a988497debb7bd1b42644c5fa66e9af8c8b621026da0e4d65a933e828c9de388005281dfa7e4948895d10c7c3ef617b5e40d97fd53ae",
+     "signatures": [
+      "H32IqFPi9r+J3z3uaaWZw4PVUiJzP5I55qGMYbJ5SSlLCYEy2DQCyCe11GcHOYcDMln5ulhvUd7/6O8MvberKNM=",
+      "IK9lKtTywQp2JgL81d6VOZnzjEvDUjqztMwOxOmzcOvUNTaFCxjlVf/uJHEZDsXA11WoqxHAPrk11z84NC/Natw=",
+      "IAjKMxPNaSc5LEG3qmHRLlaaN2fmzhMHfwq6usIMylnuCfEHZII0q9qtKNBCY7btt0/ocrpJ69CZkuJgQ4x6dXQ="
+     ]
+    },
+    "error": null
+   },
+   {
+    "name": "1 of 2 needed",
+    "ballot": {
+     "address": "2NFXh29FQUmqmRFucEPmQbNXxbLRTwuz435",
+     "choice": 0,
+     "sequence": 0,
+     "redeem_script": "522103f771877964fa2ce401d87bc2558a0df1e6921acef99389f059712b32cfda35fd2103f039fdcdb728efbbddf4ee452419a988497debb7bd1b42644c5fa66e9af8c8b621026da0e4d65a933e828c9de388005281dfa7e4948895d10c7c3ef617b5e40d97fd53ae",
+     "signatures": [
+      "IK9lKtTywQp2JgL81d6VOZnzjEvDUjqztMwOxOmzcOvUNTaFCxjlVf/uJHEZDsXA11WoqxHAPrk11z84NC/Natw="
+     ]
+    },
+    "error": "not-enough-signatures"
+   },
+   {
+    "name": "same key twice",
+    "ballot": {
+     "address": "2NFXh29FQUmqmRFucEPmQbNXxbLRTwuz435",
+     "choice": 0,
+     "sequence": 0,
+     "redeem_script": "522103f771877964fa2ce401d87bc2558a0df1e6921acef99389f059712b32cfda35fd2103f039fdcdb728efbbddf4ee452419a988497debb7bd1b42644c5fa66e9af8c8b621026da0e4d65a933e828c9de388005281dfa7e4948895d10c7c3ef617b5e40d97fd53ae",
+     "signatures": [
+      "IK9lKtTywQp2JgL81d6VOZnzjEvDUjqztMwOxOmzcOvUNTaFCxjlVf/uJHEZDsXA11WoqxHAPrk11z84NC/Natw=",
+      "IK9lKtTywQp2JgL81d6VOZnzjEvDUjqztMwOxOmzcOvUNTaFCxjlVf/uJHEZDsXA11WoqxHAPrk11z84NC/Natw="
+     ]
+    },
+    "error": "not-enough-signatures"
+   },
+   {
+    "name": "foreign key",
+    "ballot": {
+     "address": "2NFXh29FQUmqmRFucEPmQbNXxbLRTwuz435",
+     "choice": 0,
+     "sequence": 0,
+     "redeem_script": "522103f771877964fa2ce401d87bc2558a0df1e6921acef99389f059712b32cfda35fd2103f039fdcdb728efbbddf4ee452419a988497debb7bd1b42644c5fa66e9af8c8b621026da0e4d65a933e828c9de388005281dfa7e4948895d10c7c3ef617b5e40d97fd53ae",
+     "signatures": [
+      "H32IqFPi9r+J3z3uaaWZw4PVUiJzP5I55qGMYbJ5SSlLCYEy2DQCyCe11GcHOYcDMln5ulhvUd7/6O8MvberKNM=",
+      "H76DUCI+bH7QwBMGBNMhcQgF9EYWhlpxfTJAZzKzwdEYW6IwdKc4wtLzEyooZgdewX2jQhWp2oDDVC+CWGeYTCI="
+     ]
+    },
+    "error": "not-enough-signatures"
+   },
+   {
+    "name": "wrong script",
+    "ballot": {
+     "address": "2NFXh29FQUmqmRFucEPmQbNXxbLRTwuz435",
+     "choice": 0,
+     "sequence": 0,
+     "redeem_script": "522103f771877964fa2ce401d87bc2558a0df1e6921acef99389f059712b32cfda35fd2103f039fdcdb728efbbddf4ee452419a988497debb7bd1b42644c5fa66e9af8c8b621026da0e4d65a933e828c9de388005281dfa7e4948895d10c7c3ef617b5e40d97fd54ae",
+     "signatures": [
+      "H32IqFPi9r+J3z3uaaWZw4PVUiJzP5I55qGMYbJ5SSlLCYEy2DQCyCe11GcHOYcDMln5ulhvUd7/6O8MvberKNM=",
+      "IK9lKtTywQp2JgL81d6VOZnzjEvDUjqztMwOxOmzcOvUNTaFCxjlVf/uJHEZDsXA11WoqxHAPrk11z84NC/Natw="
+     ]
+    },
+    "error": "bad-redeem-script"
+   },
+   {
+    "name": "key ballot reused",
+    "ballot": {
+     "address": "2NFXh29FQUmqmRFucEPmQbNXxbLRTwuz435",
+     "choice": 1,
+     "sequence": 7,
+     "redeem_script": "522103f771877964fa2ce401d87bc2558a0df1e6921acef99389f059712b32cfda35fd2103f039fdcdb728efbbddf4ee452419a988497debb7bd1b42644c5fa66e9af8c8b621026da0e4d65a933e828c9de388005281dfa7e4948895d10c7c3ef617b5e40d97fd53ae",
+     "signatures": [
+      "H4izFuN6eKWtBZlJc0RyXD488KoEBjmRjB5kKjPM4Re2arMtqCVKOiYBjwCu+8KKFVDIT5wkcDssFW2K73jyuTk=",
+      "IH24+OmnEoOrij/w3b3W6ugqivjP22LXSrxiDOutUs+9XRwmEc6L8hGP48fg7xVuHHYyDmHG7gE1UBdACcp0hpU="
+     ]
+    },
+    "error": "not-enough-signatures"
+   },
+   {
+    "name": "one key listed twice",
+    "ballot": {
+     "address": "2MvGujqs4W3XZR7x9hmj7Pf5G2PUbhQdQbs",
+     "choice": 0,
+     "sequence": 0,
+     "redeem_script": "522103f771877964fa2ce401d87bc2558a0df1e6921acef99389f059712b32cfda35fd2103f771877964fa2ce401d87bc2558a0df1e6921acef99389f059712b32cfda35fd52ae",
+     "signatures": [
+      "IHEgsPW1SoEsoXg8N9UkiB9HdYlew9adLCzJRWOdnj6mMHY9VtCQVDBEE/HWRPEjLVc90Z7ByVJgfWSAMKt45dk="
+     ]
+    },
+    "error": "not-enough-signatures"
+   },
+   {
+    "name": "not multisig",
+    "ballot": {
+     "address": "2MzbSyh1c6AxLcspb4yAuh6vMR7Zhjps7v6",
+     "choice": 0,
+     "sequence": 0,
+     "redeem_script": "2103f771877964fa2ce401d87bc2558a0df1e6921acef99389f059712b32cfda35fdac",
+     "signatures": [
+      "H+Qu2zMCe5bAgQdQXEVuaUFckPoDM3hoKWpWhT7TEflQK8UNIWB/LZhsTk4iRMnPw4uOBH+1coT6+Dx0W/EM304="
+     ]
+    },
+    "error": "redeem-script-not-multisig"
+   }
+  ]
+ },
+ "tallies": [
+  {
+   "name": "simple majority",
+   "proposal": {
+    "asset_name": "VOTECO",
+    "options": 2,
+    "method": "single",
+    "ballots": "chain",
+    "snapshot_height": 1000,
+    "end_height": 50000,
+    "quorum": 2000,
+    "threshold": 5000,
+    "document_hash": "43cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008"
+   },
+   "height": 990,
+   "holders": [
+    [
+     "mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU",
+     500
+    ],
+    [
+     "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     300
+    ],
+    [
+     "mvTikeaxWMFcvzopUv7TFHiX7bdDuDADiC",
+     200
+    ],
+    [
+     "mg5addF82AMQpZqGJSTJsQc4tsnip12wUR",
+     100
+    ],
+    [
+     "mwYSM2k59QxkCFNDPVuxD5w9Y787C4A2sR",
+     50
+    ]
+   ],
+   "votes": [
+    [
+     "mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU",
+     0,
+     "a"
+    ],
+    [
+     "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     1,
+     "b"
+    ]
+   ],
+   "frozen": [],
+   "global_freeze": false,
+   "status": [
+    "counted",
+    "counted"
+   ],
+   "text": "assetvote-tally 1\ngenesis aeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e\nproposal ecd1378bc9dc130008f00d58db5d26f60db55934a49b949af7e6f6a8da2a2beb 990 496aca80e4d8f29fb8e8cd816c3afb48d3f103970b3a2ee1600c08ca67326dee\nasset VOTECO\nsnapshot 1000 16a0eeb0791b6c92451fd284dd9f599e0a7dbe7f6ebea6e2d2d06c7f74aec112\nwindow 1060 50000\nsupply 1150 1150 0\nholders 5 d1a8f5c95227a899619230f8dd3f48e9b143ad7bd5786a3ded474a020b39bed9\nvote mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq 300 1 b\nvote mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU 500 0 a\noption 0 500 passed\noption 1 300 not-passed\nabstain 0\ncast 800 2\nquorum yes\nwinner 0\nresult passed\n",
+   "hash": "e2c9656ffb830938b658ee3795315b449447c6416709cf15d36758d06daa9895"
+  },
+  {
+   "name": "changed vote",
+   "proposal": {
+    "asset_name": "VOTECO",
+    "options": 2,
+    "method": "single",
+    "ballots": "chain",
+    "snapshot_height": 1000,
+    "end_height": 50000,
+    "quorum": 2000,
+    "threshold": 5000,
+    "document_hash": "43cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008"
+   },
+   "height": 990,
+   "holders": [
+    [
+     "mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU",
+     500
+    ],
+    [
+     "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     300
+    ],
+    [
+     "mvTikeaxWMFcvzopUv7TFHiX7bdDuDADiC",
+     200
+    ],
+    [
+     "mg5addF82AMQpZqGJSTJsQc4tsnip12wUR",
+     100
+    ],
+    [
+     "mwYSM2k59QxkCFNDPVuxD5w9Y787C4A2sR",
+     50
+    ]
+   ],
+   "votes": [
+    [
+     "mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU",
+     0,
+     "a"
+    ],
+    [
+     "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     1,
+     "b"
+    ],
+    [
+     "mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU",
+     1,
+     "c"
+    ]
+   ],
+   "frozen": [],
+   "global_freeze": false,
+   "status": [
+    "superseded",
+    "counted",
+    "counted"
+   ],
+   "text": "assetvote-tally 1\ngenesis aeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e\nproposal ecd1378bc9dc130008f00d58db5d26f60db55934a49b949af7e6f6a8da2a2beb 990 496aca80e4d8f29fb8e8cd816c3afb48d3f103970b3a2ee1600c08ca67326dee\nasset VOTECO\nsnapshot 1000 16a0eeb0791b6c92451fd284dd9f599e0a7dbe7f6ebea6e2d2d06c7f74aec112\nwindow 1060 50000\nsupply 1150 1150 0\nholders 5 d1a8f5c95227a899619230f8dd3f48e9b143ad7bd5786a3ded474a020b39bed9\nvote mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq 300 1 b\nvote mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU 500 1 c\noption 0 0 not-passed\noption 1 800 passed\nabstain 0\ncast 800 2\nquorum yes\nwinner 1\nresult passed\n",
+   "hash": "d8815338572aeeeccacf179d83c45ba92f68a064c842fa2012f80358c972e43f"
+  },
+  {
+   "name": "tie",
+   "proposal": {
+    "asset_name": "VOTECO",
+    "options": 2,
+    "method": "single",
+    "ballots": "chain",
+    "snapshot_height": 1000,
+    "end_height": 50000,
+    "quorum": 0,
+    "threshold": 5000,
+    "document_hash": "43cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008"
+   },
+   "height": 990,
+   "holders": [
+    [
+     "mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU",
+     5
+    ],
+    [
+     "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     5
+    ]
+   ],
+   "votes": [
+    [
+     "mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU",
+     0,
+     "a"
+    ],
+    [
+     "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     1,
+     "b"
+    ]
+   ],
+   "frozen": [],
+   "global_freeze": false,
+   "status": [
+    "counted",
+    "counted"
+   ],
+   "text": "assetvote-tally 1\ngenesis aeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e\nproposal ecd1378bc9dc130008f00d58db5d26f60db55934a49b949af7e6f6a8da2a2beb 990 496aca80e4d8f29fb8e8cd816c3afb48d3f103970b3a2ee1600c08ca67326dee\nasset VOTECO\nsnapshot 1000 16a0eeb0791b6c92451fd284dd9f599e0a7dbe7f6ebea6e2d2d06c7f74aec112\nwindow 1060 50000\nsupply 10 10 0\nholders 2 f8b36f95148a27406d3c00f22b9dcae486cdd6431c1dd328cf13f2c63402f136\nvote mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq 5 1 b\nvote mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU 5 0 a\noption 0 5 passed\noption 1 5 passed\nabstain 0\ncast 10 2\nquorum yes\nwinner none\nresult not-passed\n",
+   "hash": "f60a99699d24d3f06613931c9ac09832029c1b1c396078b729b90f424573c4d5"
+  },
+  {
+   "name": "no votes",
+   "proposal": {
+    "asset_name": "VOTECO",
+    "options": 2,
+    "method": "single",
+    "ballots": "chain",
+    "snapshot_height": 1000,
+    "end_height": 50000,
+    "quorum": 0,
+    "threshold": 5000,
+    "document_hash": "43cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008"
+   },
+   "height": 990,
+   "holders": [
+    [
+     "mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU",
+     500
+    ],
+    [
+     "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     300
+    ],
+    [
+     "mvTikeaxWMFcvzopUv7TFHiX7bdDuDADiC",
+     200
+    ],
+    [
+     "mg5addF82AMQpZqGJSTJsQc4tsnip12wUR",
+     100
+    ],
+    [
+     "mwYSM2k59QxkCFNDPVuxD5w9Y787C4A2sR",
+     50
+    ]
+   ],
+   "votes": [],
+   "frozen": [],
+   "global_freeze": false,
+   "status": [],
+   "text": "assetvote-tally 1\ngenesis aeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e\nproposal ecd1378bc9dc130008f00d58db5d26f60db55934a49b949af7e6f6a8da2a2beb 990 496aca80e4d8f29fb8e8cd816c3afb48d3f103970b3a2ee1600c08ca67326dee\nasset VOTECO\nsnapshot 1000 16a0eeb0791b6c92451fd284dd9f599e0a7dbe7f6ebea6e2d2d06c7f74aec112\nwindow 1060 50000\nsupply 1150 1150 0\nholders 5 d1a8f5c95227a899619230f8dd3f48e9b143ad7bd5786a3ded474a020b39bed9\noption 0 0 not-passed\noption 1 0 not-passed\nabstain 0\ncast 0 0\nquorum no\nwinner none\nresult not-passed\n",
+   "hash": "f9faacd6b3722f9b7f6ec3474822df2d6d2c2f810ebc621778dc5dba7fc84f0e"
+  },
+  {
+   "name": "abstain only",
+   "proposal": {
+    "asset_name": "VOTECO",
+    "options": 2,
+    "method": "single",
+    "ballots": "chain",
+    "snapshot_height": 1000,
+    "end_height": 50000,
+    "quorum": 0,
+    "threshold": 5000,
+    "document_hash": "43cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008"
+   },
+   "height": 990,
+   "holders": [
+    [
+     "mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU",
+     500
+    ],
+    [
+     "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     300
+    ],
+    [
+     "mvTikeaxWMFcvzopUv7TFHiX7bdDuDADiC",
+     200
+    ],
+    [
+     "mg5addF82AMQpZqGJSTJsQc4tsnip12wUR",
+     100
+    ],
+    [
+     "mwYSM2k59QxkCFNDPVuxD5w9Y787C4A2sR",
+     50
+    ]
+   ],
+   "votes": [
+    [
+     "mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU",
+     65535,
+     "a"
+    ]
+   ],
+   "frozen": [],
+   "global_freeze": false,
+   "status": [
+    "counted"
+   ],
+   "text": "assetvote-tally 1\ngenesis aeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e\nproposal ecd1378bc9dc130008f00d58db5d26f60db55934a49b949af7e6f6a8da2a2beb 990 496aca80e4d8f29fb8e8cd816c3afb48d3f103970b3a2ee1600c08ca67326dee\nasset VOTECO\nsnapshot 1000 16a0eeb0791b6c92451fd284dd9f599e0a7dbe7f6ebea6e2d2d06c7f74aec112\nwindow 1060 50000\nsupply 1150 1150 0\nholders 5 d1a8f5c95227a899619230f8dd3f48e9b143ad7bd5786a3ded474a020b39bed9\nvote mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU 500 65535 a\noption 0 0 not-passed\noption 1 0 not-passed\nabstain 500\ncast 500 1\nquorum yes\nwinner none\nresult not-passed\n",
+   "hash": "7a980e4e1321602dc72ebcfca3980ce26989662e3ad7a63ea5bfda2e89a79e37"
+  },
+  {
+   "name": "abstain makes the quorum",
+   "proposal": {
+    "asset_name": "VOTECO",
+    "options": 2,
+    "method": "single",
+    "ballots": "chain",
+    "snapshot_height": 1000,
+    "end_height": 50000,
+    "quorum": 5000,
+    "threshold": 5000,
+    "document_hash": "43cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008"
+   },
+   "height": 990,
+   "holders": [
+    [
+     "mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU",
+     500
+    ],
+    [
+     "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     1
+    ],
+    [
+     "mvTikeaxWMFcvzopUv7TFHiX7bdDuDADiC",
+     499
+    ]
+   ],
+   "votes": [
+    [
+     "mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU",
+     65535,
+     "a"
+    ],
+    [
+     "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     0,
+     "b"
+    ]
+   ],
+   "frozen": [],
+   "global_freeze": false,
+   "status": [
+    "counted",
+    "counted"
+   ],
+   "text": "assetvote-tally 1\ngenesis aeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e\nproposal ecd1378bc9dc130008f00d58db5d26f60db55934a49b949af7e6f6a8da2a2beb 990 496aca80e4d8f29fb8e8cd816c3afb48d3f103970b3a2ee1600c08ca67326dee\nasset VOTECO\nsnapshot 1000 16a0eeb0791b6c92451fd284dd9f599e0a7dbe7f6ebea6e2d2d06c7f74aec112\nwindow 1060 50000\nsupply 1000 1000 0\nholders 3 902ea05a4bff724043d9352460f4ce4cd55132d52e92a6c45c7f2f201b936ba2\nvote mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq 1 0 b\nvote mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU 500 65535 a\noption 0 1 passed\noption 1 0 not-passed\nabstain 500\ncast 501 2\nquorum yes\nwinner 0\nresult passed\n",
+   "hash": "dc2b855cd1d971cff02409d6a045db5a00dfc0266320379b0a2fa5d4f250caaf"
+  },
+  {
+   "name": "quorum exactly met",
+   "proposal": {
+    "asset_name": "VOTECO",
+    "options": 2,
+    "method": "single",
+    "ballots": "chain",
+    "snapshot_height": 1000,
+    "end_height": 50000,
+    "quorum": 5000,
+    "threshold": 5000,
+    "document_hash": "43cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008"
+   },
+   "height": 990,
+   "holders": [
+    [
+     "mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU",
+     500
+    ],
+    [
+     "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     500
+    ]
+   ],
+   "votes": [
+    [
+     "mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU",
+     0,
+     "a"
+    ]
+   ],
+   "frozen": [],
+   "global_freeze": false,
+   "status": [
+    "counted"
+   ],
+   "text": "assetvote-tally 1\ngenesis aeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e\nproposal ecd1378bc9dc130008f00d58db5d26f60db55934a49b949af7e6f6a8da2a2beb 990 496aca80e4d8f29fb8e8cd816c3afb48d3f103970b3a2ee1600c08ca67326dee\nasset VOTECO\nsnapshot 1000 16a0eeb0791b6c92451fd284dd9f599e0a7dbe7f6ebea6e2d2d06c7f74aec112\nwindow 1060 50000\nsupply 1000 1000 0\nholders 2 17c1925e582c38f4f2775737e4ef339522d6cf45bcf594c538632438ef429fe1\nvote mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU 500 0 a\noption 0 500 passed\noption 1 0 not-passed\nabstain 0\ncast 500 1\nquorum yes\nwinner 0\nresult passed\n",
+   "hash": "cb8eecb9d84fd3d66761ce5dbf76c60f44745ea5275e415bc0d1a1c1b1b16052"
+  },
+  {
+   "name": "quorum just missed",
+   "proposal": {
+    "asset_name": "VOTECO",
+    "options": 2,
+    "method": "single",
+    "ballots": "chain",
+    "snapshot_height": 1000,
+    "end_height": 50000,
+    "quorum": 5000,
+    "threshold": 5000,
+    "document_hash": "43cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008"
+   },
+   "height": 990,
+   "holders": [
+    [
+     "mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU",
+     499
+    ],
+    [
+     "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     501
+    ]
+   ],
+   "votes": [
+    [
+     "mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU",
+     0,
+     "a"
+    ]
+   ],
+   "frozen": [],
+   "global_freeze": false,
+   "status": [
+    "counted"
+   ],
+   "text": "assetvote-tally 1\ngenesis aeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e\nproposal ecd1378bc9dc130008f00d58db5d26f60db55934a49b949af7e6f6a8da2a2beb 990 496aca80e4d8f29fb8e8cd816c3afb48d3f103970b3a2ee1600c08ca67326dee\nasset VOTECO\nsnapshot 1000 16a0eeb0791b6c92451fd284dd9f599e0a7dbe7f6ebea6e2d2d06c7f74aec112\nwindow 1060 50000\nsupply 1000 1000 0\nholders 2 001cf2ed9ebc99b61d126ca71545847744c67a51aa0af119ee05879413c136dd\nvote mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU 499 0 a\noption 0 499 not-passed\noption 1 0 not-passed\nabstain 0\ncast 499 1\nquorum no\nwinner 0\nresult not-passed\n",
+   "hash": "3081082b546a99c4dfe90707b30ef8377e654fe2def4d2635bbf743bbaa63eff"
+  },
+  {
+   "name": "threshold two thirds met",
+   "proposal": {
+    "asset_name": "VOTECO",
+    "options": 2,
+    "method": "single",
+    "ballots": "chain",
+    "snapshot_height": 1000,
+    "end_height": 50000,
+    "quorum": 0,
+    "threshold": 6667,
+    "document_hash": "43cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008"
+   },
+   "height": 990,
+   "holders": [
+    [
+     "mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU",
+     6667
+    ],
+    [
+     "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     3333
+    ]
+   ],
+   "votes": [
+    [
+     "mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU",
+     0,
+     "a"
+    ],
+    [
+     "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     1,
+     "b"
+    ]
+   ],
+   "frozen": [],
+   "global_freeze": false,
+   "status": [
+    "counted",
+    "counted"
+   ],
+   "text": "assetvote-tally 1\ngenesis aeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e\nproposal ecd1378bc9dc130008f00d58db5d26f60db55934a49b949af7e6f6a8da2a2beb 990 496aca80e4d8f29fb8e8cd816c3afb48d3f103970b3a2ee1600c08ca67326dee\nasset VOTECO\nsnapshot 1000 16a0eeb0791b6c92451fd284dd9f599e0a7dbe7f6ebea6e2d2d06c7f74aec112\nwindow 1060 50000\nsupply 10000 10000 0\nholders 2 29426f67911e387dfa7ee225742eb40ccf022f27ec2ede8cc8525916a5ff28b4\nvote mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq 3333 1 b\nvote mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU 6667 0 a\noption 0 6667 passed\noption 1 3333 not-passed\nabstain 0\ncast 10000 2\nquorum yes\nwinner 0\nresult passed\n",
+   "hash": "75e3441a6d2a62890a86ba0904458aa9a54e0af57c7df4c27b3b21bef430b0c4"
+  },
+  {
+   "name": "threshold two thirds missed",
+   "proposal": {
+    "asset_name": "VOTECO",
+    "options": 2,
+    "method": "single",
+    "ballots": "chain",
+    "snapshot_height": 1000,
+    "end_height": 50000,
+    "quorum": 0,
+    "threshold": 6667,
+    "document_hash": "43cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008"
+   },
+   "height": 990,
+   "holders": [
+    [
+     "mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU",
+     6666
+    ],
+    [
+     "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     3334
+    ]
+   ],
+   "votes": [
+    [
+     "mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU",
+     0,
+     "a"
+    ],
+    [
+     "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     1,
+     "b"
+    ]
+   ],
+   "frozen": [],
+   "global_freeze": false,
+   "status": [
+    "counted",
+    "counted"
+   ],
+   "text": "assetvote-tally 1\ngenesis aeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e\nproposal ecd1378bc9dc130008f00d58db5d26f60db55934a49b949af7e6f6a8da2a2beb 990 496aca80e4d8f29fb8e8cd816c3afb48d3f103970b3a2ee1600c08ca67326dee\nasset VOTECO\nsnapshot 1000 16a0eeb0791b6c92451fd284dd9f599e0a7dbe7f6ebea6e2d2d06c7f74aec112\nwindow 1060 50000\nsupply 10000 10000 0\nholders 2 65251855de26ad02e1bc2f9fe9d50c4f3c631d7c739d981a194cccd0f13ab665\nvote mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq 3334 1 b\nvote mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU 6666 0 a\noption 0 6666 not-passed\noption 1 3334 not-passed\nabstain 0\ncast 10000 2\nquorum yes\nwinner 0\nresult not-passed\n",
+   "hash": "d0d5f0c42bf4bb8f29dabb2e7099d5facbccab84e181d135525d63b1ff15e6f4"
+  },
+  {
+   "name": "burned units do not vote or count",
+   "proposal": {
+    "asset_name": "VOTECO",
+    "options": 2,
+    "method": "single",
+    "ballots": "chain",
+    "snapshot_height": 1000,
+    "end_height": 50000,
+    "quorum": 10000,
+    "threshold": 5000,
+    "document_hash": "43cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008"
+   },
+   "height": 990,
+   "holders": [
+    [
+     "mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU",
+     10
+    ],
+    [
+     "n1BurnXXXXXXXXXXXXXXXXXXXXXXU1qejP",
+     90
+    ]
+   ],
+   "votes": [
+    [
+     "mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU",
+     0,
+     "a"
+    ],
+    [
+     "n1BurnXXXXXXXXXXXXXXXXXXXXXXU1qejP",
+     1,
+     "b"
+    ]
+   ],
+   "frozen": [],
+   "global_freeze": false,
+   "status": [
+    "counted",
+    "no-weight"
+   ],
+   "text": "assetvote-tally 1\ngenesis aeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e\nproposal ecd1378bc9dc130008f00d58db5d26f60db55934a49b949af7e6f6a8da2a2beb 990 496aca80e4d8f29fb8e8cd816c3afb48d3f103970b3a2ee1600c08ca67326dee\nasset VOTECO\nsnapshot 1000 16a0eeb0791b6c92451fd284dd9f599e0a7dbe7f6ebea6e2d2d06c7f74aec112\nwindow 1060 50000\nsupply 100 10 0\nholders 1 534cd6d8c1e0979d09bfc3ce2c7c78cebac3bffc54e8cb4e3854482f9a9ffb91\nvote mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU 10 0 a\noption 0 10 passed\noption 1 0 not-passed\nabstain 0\ncast 10 1\nquorum yes\nwinner 0\nresult passed\n",
+   "hash": "0b106bda224435e7d60a1497f8126302e13828d0c74fadf2bcf8b885bb4afbaf"
+  },
+  {
+   "name": "no known holder",
+   "proposal": {
+    "asset_name": "VOTECO",
+    "options": 2,
+    "method": "single",
+    "ballots": "chain",
+    "snapshot_height": 1000,
+    "end_height": 50000,
+    "quorum": 10000,
+    "threshold": 5000,
+    "document_hash": "43cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008"
+   },
+   "height": 990,
+   "holders": [
+    [
+     "mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU",
+     10
+    ],
+    [
+     "unknown",
+     5
+    ]
+   ],
+   "votes": [
+    [
+     "mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU",
+     0,
+     "a"
+    ]
+   ],
+   "frozen": [],
+   "global_freeze": false,
+   "status": [
+    "counted"
+   ],
+   "text": "assetvote-tally 1\ngenesis aeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e\nproposal ecd1378bc9dc130008f00d58db5d26f60db55934a49b949af7e6f6a8da2a2beb 990 496aca80e4d8f29fb8e8cd816c3afb48d3f103970b3a2ee1600c08ca67326dee\nasset VOTECO\nsnapshot 1000 16a0eeb0791b6c92451fd284dd9f599e0a7dbe7f6ebea6e2d2d06c7f74aec112\nwindow 1060 50000\nsupply 15 10 0\nholders 1 534cd6d8c1e0979d09bfc3ce2c7c78cebac3bffc54e8cb4e3854482f9a9ffb91\nvote mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU 10 0 a\noption 0 10 passed\noption 1 0 not-passed\nabstain 0\ncast 10 1\nquorum yes\nwinner 0\nresult passed\n",
+   "hash": "91ed5a690872abda7877b7cead12c040fea46fbcebcadced11cd1f1305abe182"
+  },
+  {
+   "name": "stranger",
+   "proposal": {
+    "asset_name": "VOTECO",
+    "options": 2,
+    "method": "single",
+    "ballots": "chain",
+    "snapshot_height": 1000,
+    "end_height": 50000,
+    "quorum": 0,
+    "threshold": 5000,
+    "document_hash": "43cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008"
+   },
+   "height": 990,
+   "holders": [
+    [
+     "mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU",
+     10
+    ]
+   ],
+   "votes": [
+    [
+     "mmyRHKaBjgs78cwYBf2cqT4xahQgoBi4f9",
+     1,
+     "a"
+    ],
+    [
+     "mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU",
+     0,
+     "b"
+    ]
+   ],
+   "frozen": [],
+   "global_freeze": false,
+   "status": [
+    "no-weight",
+    "counted"
+   ],
+   "text": "assetvote-tally 1\ngenesis aeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e\nproposal ecd1378bc9dc130008f00d58db5d26f60db55934a49b949af7e6f6a8da2a2beb 990 496aca80e4d8f29fb8e8cd816c3afb48d3f103970b3a2ee1600c08ca67326dee\nasset VOTECO\nsnapshot 1000 16a0eeb0791b6c92451fd284dd9f599e0a7dbe7f6ebea6e2d2d06c7f74aec112\nwindow 1060 50000\nsupply 10 10 0\nholders 1 534cd6d8c1e0979d09bfc3ce2c7c78cebac3bffc54e8cb4e3854482f9a9ffb91\nvote mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU 10 0 b\noption 0 10 passed\noption 1 0 not-passed\nabstain 0\ncast 10 1\nquorum yes\nwinner 0\nresult passed\n",
+   "hash": "f0bf77f6dc57020e559aacb349e35006ffc2757d464efcb7bc4a23bf3a524ba2"
+  },
+  {
+   "name": "large amounts",
+   "proposal": {
+    "asset_name": "VOTECO",
+    "options": 2,
+    "method": "single",
+    "ballots": "chain",
+    "snapshot_height": 1000,
+    "end_height": 50000,
+    "quorum": 9999,
+    "threshold": 5000,
+    "document_hash": "43cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008"
+   },
+   "height": 990,
+   "holders": [
+    [
+     "mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU",
+     2099999999999999999
+    ],
+    [
+     "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     1
+    ]
+   ],
+   "votes": [
+    [
+     "mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU",
+     0,
+     "a"
+    ],
+    [
+     "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     1,
+     "b"
+    ]
+   ],
+   "frozen": [],
+   "global_freeze": false,
+   "status": [
+    "counted",
+    "counted"
+   ],
+   "text": "assetvote-tally 1\ngenesis aeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e\nproposal ecd1378bc9dc130008f00d58db5d26f60db55934a49b949af7e6f6a8da2a2beb 990 496aca80e4d8f29fb8e8cd816c3afb48d3f103970b3a2ee1600c08ca67326dee\nasset VOTECO\nsnapshot 1000 16a0eeb0791b6c92451fd284dd9f599e0a7dbe7f6ebea6e2d2d06c7f74aec112\nwindow 1060 50000\nsupply 2100000000000000000 2100000000000000000 0\nholders 2 50c7864989f43f639f00b7edd1ba0777dd6a1e8d052c2caa8b2af611b197c5bc\nvote mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq 1 1 b\nvote mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU 2099999999999999999 0 a\noption 0 2099999999999999999 passed\noption 1 1 not-passed\nabstain 0\ncast 2100000000000000000 2\nquorum yes\nwinner 0\nresult passed\n",
+   "hash": "0abe5726997e52240d4db87160b420f027d081724d2c6f6860fd85560cdce124"
+  },
+  {
+   "name": "approval",
+   "proposal": {
+    "asset_name": "VOTECO",
+    "options": 4,
+    "method": "approval",
+    "ballots": "chain",
+    "snapshot_height": 1000,
+    "end_height": 50000,
+    "quorum": 0,
+    "threshold": 5000,
+    "document_hash": "43cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008"
+   },
+   "height": 990,
+   "holders": [
+    [
+     "mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU",
+     500
+    ],
+    [
+     "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     300
+    ],
+    [
+     "mvTikeaxWMFcvzopUv7TFHiX7bdDuDADiC",
+     200
+    ],
+    [
+     "mg5addF82AMQpZqGJSTJsQc4tsnip12wUR",
+     100
+    ],
+    [
+     "mwYSM2k59QxkCFNDPVuxD5w9Y787C4A2sR",
+     50
+    ]
+   ],
+   "votes": [
+    [
+     "mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU",
+     3,
+     "a"
+    ],
+    [
+     "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     6,
+     "b"
+    ],
+    [
+     "mvTikeaxWMFcvzopUv7TFHiX7bdDuDADiC",
+     8,
+     "c"
+    ],
+    [
+     "mg5addF82AMQpZqGJSTJsQc4tsnip12wUR",
+     0,
+     "d"
+    ]
+   ],
+   "frozen": [],
+   "global_freeze": false,
+   "status": [
+    "counted",
+    "counted",
+    "counted",
+    "counted"
+   ],
+   "text": "assetvote-tally 1\ngenesis aeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e\nproposal ecd1378bc9dc130008f00d58db5d26f60db55934a49b949af7e6f6a8da2a2beb 990 496aca80e4d8f29fb8e8cd816c3afb48d3f103970b3a2ee1600c08ca67326dee\nasset VOTECO\nsnapshot 1000 16a0eeb0791b6c92451fd284dd9f599e0a7dbe7f6ebea6e2d2d06c7f74aec112\nwindow 1060 50000\nsupply 1150 1150 0\nholders 5 d1a8f5c95227a899619230f8dd3f48e9b143ad7bd5786a3ded474a020b39bed9\nvote mg5addF82AMQpZqGJSTJsQc4tsnip12wUR 100 0 d\nvote mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq 300 6 b\nvote mvTikeaxWMFcvzopUv7TFHiX7bdDuDADiC 200 8 c\nvote mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU 500 3 a\noption 0 500 passed\noption 1 800 passed\noption 2 300 not-passed\noption 3 200 not-passed\nabstain 100\ncast 1100 4\nquorum yes\nwinner 1\nresult passed\n",
+   "hash": "b5a474b5a72529632232484d792fb57ec16891c46057a5fc724e829d82f30078"
+  },
+  {
+   "name": "sixteen options",
+   "proposal": {
+    "asset_name": "VOTECO",
+    "options": 16,
+    "method": "approval",
+    "ballots": "chain",
+    "snapshot_height": 1000,
+    "end_height": 50000,
+    "quorum": 0,
+    "threshold": 5000,
+    "document_hash": "43cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008"
+   },
+   "height": 990,
+   "holders": [
+    [
+     "mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU",
+     500
+    ],
+    [
+     "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     300
+    ],
+    [
+     "mvTikeaxWMFcvzopUv7TFHiX7bdDuDADiC",
+     200
+    ],
+    [
+     "mg5addF82AMQpZqGJSTJsQc4tsnip12wUR",
+     100
+    ],
+    [
+     "mwYSM2k59QxkCFNDPVuxD5w9Y787C4A2sR",
+     50
+    ]
+   ],
+   "votes": [
+    [
+     "mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU",
+     65535,
+     "a"
+    ],
+    [
+     "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     32768,
+     "b"
+    ]
+   ],
+   "frozen": [],
+   "global_freeze": false,
+   "status": [
+    "counted",
+    "counted"
+   ],
+   "text": "assetvote-tally 1\ngenesis aeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e\nproposal ecd1378bc9dc130008f00d58db5d26f60db55934a49b949af7e6f6a8da2a2beb 990 496aca80e4d8f29fb8e8cd816c3afb48d3f103970b3a2ee1600c08ca67326dee\nasset VOTECO\nsnapshot 1000 16a0eeb0791b6c92451fd284dd9f599e0a7dbe7f6ebea6e2d2d06c7f74aec112\nwindow 1060 50000\nsupply 1150 1150 0\nholders 5 d1a8f5c95227a899619230f8dd3f48e9b143ad7bd5786a3ded474a020b39bed9\nvote mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq 300 32768 b\nvote mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU 500 65535 a\noption 0 500 passed\noption 1 500 passed\noption 2 500 passed\noption 3 500 passed\noption 4 500 passed\noption 5 500 passed\noption 6 500 passed\noption 7 500 passed\noption 8 500 passed\noption 9 500 passed\noption 10 500 passed\noption 11 500 passed\noption 12 500 passed\noption 13 500 passed\noption 14 500 passed\noption 15 800 passed\nabstain 0\ncast 800 2\nquorum yes\nwinner 15\nresult passed\n",
+   "hash": "1ea160a319b112832ad3c3fd0892fb42d993803788db04819c38431c4d11d5b9"
+  },
+  {
+   "name": "three options without majority",
+   "proposal": {
+    "asset_name": "VOTECO",
+    "options": 3,
+    "method": "single",
+    "ballots": "chain",
+    "snapshot_height": 1000,
+    "end_height": 50000,
+    "quorum": 0,
+    "threshold": 5000,
+    "document_hash": "43cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008"
+   },
+   "height": 990,
+   "holders": [
+    [
+     "mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU",
+     40
+    ],
+    [
+     "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     35
+    ],
+    [
+     "mvTikeaxWMFcvzopUv7TFHiX7bdDuDADiC",
+     25
+    ]
+   ],
+   "votes": [
+    [
+     "mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU",
+     2,
+     "a"
+    ],
+    [
+     "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     1,
+     "b"
+    ],
+    [
+     "mvTikeaxWMFcvzopUv7TFHiX7bdDuDADiC",
+     0,
+     "c"
+    ]
+   ],
+   "frozen": [],
+   "global_freeze": false,
+   "status": [
+    "counted",
+    "counted",
+    "counted"
+   ],
+   "text": "assetvote-tally 1\ngenesis aeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e\nproposal ecd1378bc9dc130008f00d58db5d26f60db55934a49b949af7e6f6a8da2a2beb 990 496aca80e4d8f29fb8e8cd816c3afb48d3f103970b3a2ee1600c08ca67326dee\nasset VOTECO\nsnapshot 1000 16a0eeb0791b6c92451fd284dd9f599e0a7dbe7f6ebea6e2d2d06c7f74aec112\nwindow 1060 50000\nsupply 100 100 0\nholders 3 ed99d7add56fd7f0d85d8ab097c8e669a5163193e18eee4444b61ed7abe4ede4\nvote mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq 35 1 b\nvote mvTikeaxWMFcvzopUv7TFHiX7bdDuDADiC 25 0 c\nvote mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU 40 2 a\noption 0 25 not-passed\noption 1 35 not-passed\noption 2 40 not-passed\nabstain 0\ncast 100 3\nquorum yes\nwinner 2\nresult not-passed\n",
+   "hash": "6802c319d95c651b92e82e256dfb9ef1816e883536c44fe18ea60d565a894b0c"
+  },
+  {
+   "name": "frozen holder",
+   "proposal": {
+    "asset_name": "$VOTECO",
+    "options": 2,
+    "method": "single",
+    "ballots": "chain",
+    "snapshot_height": 1000,
+    "end_height": 50000,
+    "quorum": 5000,
+    "threshold": 5000,
+    "document_hash": "43cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008"
+   },
+   "height": 990,
+   "holders": [
+    [
+     "mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU",
+     500
+    ],
+    [
+     "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     300
+    ],
+    [
+     "mvTikeaxWMFcvzopUv7TFHiX7bdDuDADiC",
+     200
+    ],
+    [
+     "mg5addF82AMQpZqGJSTJsQc4tsnip12wUR",
+     100
+    ],
+    [
+     "mwYSM2k59QxkCFNDPVuxD5w9Y787C4A2sR",
+     50
+    ]
+   ],
+   "votes": [
+    [
+     "mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU",
+     1,
+     "a"
+    ],
+    [
+     "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     0,
+     "b"
+    ],
+    [
+     "mvTikeaxWMFcvzopUv7TFHiX7bdDuDADiC",
+     0,
+     "c"
+    ]
+   ],
+   "frozen": [
+    "mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU",
+    "mmyRHKaBjgs78cwYBf2cqT4xahQgoBi4f9"
+   ],
+   "global_freeze": false,
+   "status": [
+    "frozen",
+    "counted",
+    "counted"
+   ],
+   "text": "assetvote-tally 1\ngenesis aeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e\nproposal ecd1378bc9dc130008f00d58db5d26f60db55934a49b949af7e6f6a8da2a2beb 990 496aca80e4d8f29fb8e8cd816c3afb48d3f103970b3a2ee1600c08ca67326dee\nasset $VOTECO\nsnapshot 1000 16a0eeb0791b6c92451fd284dd9f599e0a7dbe7f6ebea6e2d2d06c7f74aec112\nwindow 1060 50000\nsupply 1150 650 500\nholders 4 176df2e9c2865b5c95ce9ede1856a07d98421bdda97b160ce70456f6f8294743\nvote mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq 300 0 b\nvote mvTikeaxWMFcvzopUv7TFHiX7bdDuDADiC 200 0 c\noption 0 500 passed\noption 1 0 not-passed\nabstain 0\ncast 500 2\nquorum yes\nwinner 0\nresult passed\n",
+   "hash": "f62168723d7ab2e88ffb002546b047c5771a109aad0059838abdc1921a36c1c2"
+  },
+  {
+   "name": "frozen units leave the quorum",
+   "proposal": {
+    "asset_name": "$VOTECO",
+    "options": 2,
+    "method": "single",
+    "ballots": "chain",
+    "snapshot_height": 1000,
+    "end_height": 50000,
+    "quorum": 5000,
+    "threshold": 5000,
+    "document_hash": "43cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008"
+   },
+   "height": 990,
+   "holders": [
+    [
+     "mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU",
+     10
+    ],
+    [
+     "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     90
+    ]
+   ],
+   "votes": [
+    [
+     "mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU",
+     0,
+     "a"
+    ]
+   ],
+   "frozen": [
+    "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq"
+   ],
+   "global_freeze": false,
+   "status": [
+    "counted"
+   ],
+   "text": "assetvote-tally 1\ngenesis aeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e\nproposal ecd1378bc9dc130008f00d58db5d26f60db55934a49b949af7e6f6a8da2a2beb 990 496aca80e4d8f29fb8e8cd816c3afb48d3f103970b3a2ee1600c08ca67326dee\nasset $VOTECO\nsnapshot 1000 16a0eeb0791b6c92451fd284dd9f599e0a7dbe7f6ebea6e2d2d06c7f74aec112\nwindow 1060 50000\nsupply 100 10 90\nholders 1 534cd6d8c1e0979d09bfc3ce2c7c78cebac3bffc54e8cb4e3854482f9a9ffb91\nvote mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU 10 0 a\noption 0 10 passed\noption 1 0 not-passed\nabstain 0\ncast 10 1\nquorum yes\nwinner 0\nresult passed\n",
+   "hash": "c29a3bdf8ad669e187d323a3072b5e5080311efe15a3df0256c3ac1c6c98a2ed"
+  },
+  {
+   "name": "frozen burn address counts once",
+   "proposal": {
+    "asset_name": "$VOTECO",
+    "options": 2,
+    "method": "single",
+    "ballots": "chain",
+    "snapshot_height": 1000,
+    "end_height": 50000,
+    "quorum": 2000,
+    "threshold": 5000,
+    "document_hash": "43cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008"
+   },
+   "height": 990,
+   "holders": [
+    [
+     "mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU",
+     10
+    ],
+    [
+     "n1BurnXXXXXXXXXXXXXXXXXXXXXXU1qejP",
+     90
+    ]
+   ],
+   "votes": [
+    [
+     "mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU",
+     0,
+     "a"
+    ]
+   ],
+   "frozen": [
+    "n1BurnXXXXXXXXXXXXXXXXXXXXXXU1qejP"
+   ],
+   "global_freeze": false,
+   "status": [
+    "counted"
+   ],
+   "text": "assetvote-tally 1\ngenesis aeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e\nproposal ecd1378bc9dc130008f00d58db5d26f60db55934a49b949af7e6f6a8da2a2beb 990 496aca80e4d8f29fb8e8cd816c3afb48d3f103970b3a2ee1600c08ca67326dee\nasset $VOTECO\nsnapshot 1000 16a0eeb0791b6c92451fd284dd9f599e0a7dbe7f6ebea6e2d2d06c7f74aec112\nwindow 1060 50000\nsupply 100 10 0\nholders 1 534cd6d8c1e0979d09bfc3ce2c7c78cebac3bffc54e8cb4e3854482f9a9ffb91\nvote mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU 10 0 a\noption 0 10 passed\noption 1 0 not-passed\nabstain 0\ncast 10 1\nquorum yes\nwinner 0\nresult passed\n",
+   "hash": "fdd3bb9958b5bea75b9f2ccf2d546999744bb9f3b54377997e0988287a25f9d1"
+  },
+  {
+   "name": "all frozen",
+   "proposal": {
+    "asset_name": "$VOTECO",
+    "options": 2,
+    "method": "single",
+    "ballots": "chain",
+    "snapshot_height": 1000,
+    "end_height": 50000,
+    "quorum": 0,
+    "threshold": 5000,
+    "document_hash": "43cc23fa52b87b4cc1d02b5b114154151d6adddb17c9fddc06b027fa99e24008"
+   },
+   "height": 990,
+   "holders": [
+    [
+     "mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU",
+     500
+    ],
+    [
+     "mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq",
+     300
+    ],
+    [
+     "mvTikeaxWMFcvzopUv7TFHiX7bdDuDADiC",
+     200
+    ],
+    [
+     "mg5addF82AMQpZqGJSTJsQc4tsnip12wUR",
+     100
+    ],
+    [
+     "mwYSM2k59QxkCFNDPVuxD5w9Y787C4A2sR",
+     50
+    ]
+   ],
+   "votes": [
+    [
+     "mvz6VqYS4rmoMh8xr92cLKaZVqEeTJZVEU",
+     0,
+     "a"
+    ]
+   ],
+   "frozen": [],
+   "global_freeze": true,
+   "status": [
+    "frozen"
+   ],
+   "text": "assetvote-tally 1\ngenesis aeebad4a796fcc2e15dc4c6061b45ed9b373f26adfc798ca7d2d8cc58182718e\nproposal ecd1378bc9dc130008f00d58db5d26f60db55934a49b949af7e6f6a8da2a2beb 990 496aca80e4d8f29fb8e8cd816c3afb48d3f103970b3a2ee1600c08ca67326dee\nasset $VOTECO\nsnapshot 1000 16a0eeb0791b6c92451fd284dd9f599e0a7dbe7f6ebea6e2d2d06c7f74aec112\nwindow 1060 50000\nsupply 1150 0 1150\nholders 0 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\noption 0 0 not-passed\noption 1 0 not-passed\nabstain 0\ncast 0 0\nquorum no\nwinner none\nresult not-passed\n",
+   "hash": "26cbfabb295a73f85246a72ab1791ea2195926f94cfb50c89597f82c379da37e"
+  }
+ ]
+}

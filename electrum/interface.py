@@ -1271,6 +1271,51 @@ class Interface(Logger):
         assert_integer(res['unconfirmed'])
         return res
 
+    def supports_round4(self) -> bool:
+        pv = getattr(self, 'protocol_version', None)
+        return bool(pv) and util.versiontuple(pv) >= util.versiontuple(version.PROTOCOL_VERSION_ROUND4)
+
+    async def _r4_request(self, method: str, params: list):
+        if not self.supports_round4():
+            raise Exception(f'the server does not serve names, phase-1 votes or vault proposals '
+                            f'(protocol {getattr(self, "protocol_version", None)}, needs {version.PROTOCOL_VERSION_ROUND4})')
+        return await self.session.send_request(method, params)
+
+    async def name_resolve(self, name: str) -> dict:
+        assert isinstance(name, str)
+        res = await self._r4_request('blockchain.name.resolve', [name])
+        for f in ('name', 'owner_token', 'address', 'source', 'holder', 'owner_outpoint', 'record_status'):
+            assert_dict_contains_field(res, field_name=f)
+        return res
+
+    async def name_get_record(self, name: str) -> dict:
+        assert isinstance(name, str)
+        return await self._r4_request('blockchain.name.get_record', [name])
+
+    async def voting_list_proposals(self, asset_name: str = '', from_height: int = 0, to_height: int = None) -> list:
+        params = [asset_name, int(from_height)] + ([int(to_height)] if to_height is not None else [])
+        return await self._r4_request('blockchain.asset.voting.list_proposals', params)
+
+    async def voting_get_proposal(self, txid: str) -> dict:
+        assert is_hash256_str(txid)
+        return await self._r4_request('blockchain.asset.voting.get_proposal', [txid])
+
+    async def voting_get_ballots(self, txid: str) -> list:
+        assert is_hash256_str(txid)
+        return await self._r4_request('blockchain.asset.voting.get_ballots', [txid])
+
+    async def voting_get_tally(self, txid: str, ballots: list = None) -> dict:
+        assert is_hash256_str(txid)
+        return await self._r4_request('blockchain.asset.voting.get_tally', [txid, list(ballots or [])])
+
+    async def vault_list_proposals(self, asset: str) -> Optional[list]:
+        assert isinstance(asset, str)
+        return await self._r4_request('blockchain.asset.vault.list_proposals', [asset])
+
+    async def vault_get_holder(self, asset: str, sh: str) -> Optional[dict]:
+        assert isinstance(asset, str) and is_hash256_str(sh)
+        return await self._r4_request('blockchain.asset.vault.get_holder', [asset, sh])
+
     async def get_assetauth_address(self, nrequired: int, owner_assets: list) -> dict:
         return await self._v2_request('blockchain.assetauth.address', [nrequired, owner_assets])
 

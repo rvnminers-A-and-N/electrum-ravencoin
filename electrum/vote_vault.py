@@ -503,3 +503,18 @@ async def fetch_vote_tally(network, vote_name: str, info: dict, minted: int) -> 
     for o, addr in zip(res['options'], info['tally_addresses']):
         o['address'] = addr
     return res
+
+
+def vault_proposal(info: Optional[dict]) -> Optional[dict]:
+    '''The binding proposal of a vault.get_info result: flat under protocol 1.15, nested under
+    'proposal' before (1.13/1.14). Integer amounts either way.'''
+    p = (info or {}).get('proposal')
+    if not p:
+        return None
+    if isinstance(p.get('proposal'), dict):
+        q = dict(p['proposal'])
+        for k, v in p.items():
+            if k != 'proposal':
+                q.setdefault(k, v)
+        return q
+    return p

@@ -165,6 +165,22 @@ def command(s):
     return decorator
 
 
+
+def _vote_choice(prop: dict, choice) -> int:
+    from . import asset_voting as av
+    if isinstance(choice, str) and choice.strip().lower() == 'abstain':
+        return 0 if prop.get('method') == 'approval' else av.ABSTAIN
+    if prop.get('method') == 'approval':
+        if isinstance(choice, str):
+            choice = json.loads(choice) if choice.strip().startswith('[') else [int(x) for x in choice.split(',') if x.strip()]
+        if isinstance(choice, int):
+            choice = [choice]
+        bits = 0
+        for o in choice:
+            bits |= 1 << int(o)
+        return bits
+    return int(choice)
+
 class Commands:
 
     def __init__(self, *, config: 'SimpleConfig',
@@ -465,10 +481,13 @@ class Commands:
         return tx.serialize()
 
     @command('wp')
-    async def signtransaction(self, tx, password=None, wallet: Abstract_Wallet = None):
-        """Sign a transaction. The wallet keys will be used to sign the transaction."""
+    async def signtransaction(self, tx, password=None, allow_assetauth=False, wallet: Abstract_Wallet = None):
+        """Sign a transaction. The wallet keys will be used to sign the transaction.
+        If one of the wallet's owner tokens or unique assets in it controls a token-controlled
+        address that the transaction spends from, signing authorises that spend: this is refused,
+        with the list of what would be spent, unless allow_assetauth is true."""
         tx = tx_from_any(tx)
-        wallet.sign_transaction(tx, password)
+        wallet.sign_transaction(tx, password, allow_assetauth=bool(allow_assetauth))
         return tx.serialize()
 
     @command('')
@@ -694,12 +713,12 @@ class Commands:
     async def votevault(self, asset, option, password=None, wallet: Abstract_Wallet = None):
         """Vote on a vault's open binding proposal with every address of this wallet that held
         units after its snapshot block: option is yes, no or abstain."""
-        from .vote_vault import make_vault_ballot_tx, BALLOT_YES, BALLOT_NO, BALLOT_ABSTAIN
+        from .vote_vault import make_vault_ballot_tx, vault_proposal, BALLOT_YES, BALLOT_NO, BALLOT_ABSTAIN
         choice = {'yes': BALLOT_YES, 'no': BALLOT_NO, 'abstain': BALLOT_ABSTAIN}.get(str(option))
         if choice is None:
             raise UserFacingException('option: yes, no or abstain')
         info = await self.network.get_vault_info(asset)
-        prop = ((info or {}).get('proposal') or {}).get('proposal')
+        prop = vault_proposal(info)
         if not prop:
             raise UserFacingException(f'{asset} has no binding proposal')
         snap_hash = self.network.blockchain().get_hash(int(prop['snapshot_height']))
@@ -707,6 +726,294 @@ class Commands:
         wallet.sign_transaction(tx, password)
         await self.network.broadcast_transaction(tx)
         return {'txid': tx.txid()}
+
+    @command('n')
+    async def listvaultproposals(self, asset):
+        """Every binding proposal of a vault ^NAME, oldest first, with "current" (protocol 1.15)."""
+        return await self.network.vault_list_proposals(asset)
+
+    @command('wn')
+    async def getvaultholder(self, asset, address=None, wallet: Abstract_Wallet = None):
+        """A holder's entry in a vault (balance, weight, snapshot, ballot): one address, or every
+        address of this wallet with units (protocol 1.15)."""
+        addrs = [address] if address else sorted({c.address for c in wallet.get_utxos() if c.asset == asset})
+        out = {}
+        for a in addrs:
+            out[a] = await self.network.vault_get_holder(asset, bitcoin.address_to_scripthash(a))
+        return out
+
+    # ------------------------------------------------ asset holder votes (phase 1)
+
+    @command('n')
+    async def listvoteproposals(self, asset_name='', from_height=0, to_height=None):
+        """Asset holder vote proposals from the server's index, in chain order (protocol 1.15)."""
+        return await self.network.voting_list_proposals(asset_name, int(from_height),
+                                                        int(to_height) if to_height is not None else None)
+
+    @command('n')
+    async def getvoteproposal(self, proposal):
+        """One proposal: asset, options, heights, quorum, threshold, document hash, official, status."""
+        return await self.network.voting_get_proposal(proposal)
+
+    @command('wn')
+    async def listvoteballots(self, proposal, wallet: Abstract_Wallet = None):
+        """The ballot transactions of a proposal, with "mine" for those signed by this wallet."""
+        res = await self.network.voting_get_ballots(proposal)
+        for b in res or []:
+            b['mine'] = any(wallet.is_mine(a) for a in b.get('holders') or [])
+        return res
+
+    @command('n')
+    async def tallyvote(self, proposal, ballots=None):
+        """The count of a proposal (the node's auditvote, through the server): every vote with its
+        weight and status, the result and tally_hash. ballots: signed ballots, JSON list."""
+        if isinstance(ballots, str):
+            ballots = json.loads(ballots)
+        return await self.network.voting_get_tally(proposal, ballots or [])
+
+    @command('wpn')
+    async def castvote(self, proposal, choice, addresses=None, password=None, wallet: Abstract_Wallet = None):
+        """Vote on a proposal with ballots on the chain: one transaction signed (ALL) by every
+        address of this wallet that held the asset after the snapshot block (or the given ones).
+        choice: the option number from 0, "abstain", or for approval votes a list of options."""
+        from . import asset_voting as av
+        prop = await self.network.voting_get_proposal(proposal)
+        if prop.get('status') not in ('pending', 'open'):
+            raise UserFacingException(f'the proposal is {prop.get("status")}')
+        c = _vote_choice(prop, choice)
+        snap = self.network.blockchain().get_hash(int(prop['snapshot_height']))
+        addrs = addresses.split(',') if isinstance(addresses, str) else addresses
+        tx, holders = av.make_cast_tx(wallet, prop, snap, c, addresses=addrs)
+        wallet.sign_transaction(tx, password)
+        await self.network.broadcast_transaction(tx)
+        return {'txid': tx.txid(), 'holders': holders, 'choice': c}
+
+    @command('wp')
+    async def signvoteballot(self, proposal, choice, address, sequence=0, snapshot_hash=None, password=None, wallet: Abstract_Wallet = None):
+        """A signed (off-chain) ballot of one address, for proposals that take signed ballots."""
+        from . import asset_voting as av
+        if snapshot_hash is None:
+            prop = await self.network.voting_get_proposal(proposal)
+            choice = _vote_choice(prop, choice)
+            snapshot_hash = self.network.blockchain().get_hash(int(prop['snapshot_height']))
+        return av.sign_ballot(wallet, proposal, snapshot_hash, address, int(choice), int(sequence), password)
+
+    @command('wpn')
+    async def createvoteproposal(self, asset_name, document_hash, options, end_height=None, snapshot_height=None,
+                                 quorum=1000, threshold=5000, approval=False, signed_ballots=False,
+                                 password=None, wallet: Abstract_Wallet = None):
+        """Make a proposal (official when this wallet holds the owner token, which goes back to its
+        address). Defaults as the node: snapshot at the tip, 43200 blocks of voting, quorum 10%%,
+        threshold 50%% (in 1/10000)."""
+        from . import asset_voting as av
+        tip = self.network.get_local_height()
+        s = int(snapshot_height) if snapshot_height is not None else tip
+        e = int(end_height) if end_height is not None else max(tip + 1, s) + av.VOTE_DELAY + 43200
+        tx, official = av.make_proposal_tx(wallet, asset_name, document_hash, int(options), s, e, quorum=int(quorum),
+                                           threshold=int(threshold), approval=bool(approval), signed=bool(signed_ballots))
+        wallet.sign_transaction(tx, password)
+        await self.network.broadcast_transaction(tx)
+        return {'proposal': tx.txid(), 'official': official, 'snapshot_height': s, 'end_height': e}
+
+    @command('')
+    async def decodevotedata(self, hex):
+        """A vote proposal or ballot payload (or its OP_RETURN script), decoded."""
+        from . import asset_voting as av
+        return av.decode_vote_data(bytes.fromhex(hex))
+
+    # ------------------------------------------------ names (phase 1)
+
+    @command('n')
+    async def resolvename(self, name):
+        """Where a name (ALICE.RVN) points: its record's address if the record counts, else the
+        holder of its owner token, with warnings and look-alikes (protocol 1.15 server). The wallet
+        checks the owner-token output (SPV) and the record rule itself; "checked" says so."""
+        from . import names
+        return await names.resolve(self.network, name)
+
+    @command('n')
+    async def getnamerecord(self, name):
+        """The record of a name and whether it counts (protocol 1.15 server)."""
+        from . import names
+        return await self.network.name_get_record(names.parse_name(name))
+
+    @command('')
+    async def encodenamerecord(self, record):
+        """Record object {"address", "xaddr": {CHAIN: address}, "ipfs_hash" or "txid"} to its
+        OP_RETURN script and bytes."""
+        from . import names
+        rec = json.loads(record) if isinstance(record, str) else record
+        return {'script': names.record_script(rec).hex(), 'bytes': names.encode_record(rec).hex()}
+
+    @command('')
+    async def decodenamerecord(self, data):
+        """Record bytes or OP_RETURN script (hex) to the record object."""
+        from . import names
+        b = bytes.fromhex(data)
+        return names.decode_record(names.record_from_script(b) or b)
+
+    @command('wn')
+    async def listnames(self, wallet: Abstract_Wallet = None):
+        """The names whose owner token this wallet holds, resolved."""
+        from . import names
+        out = []
+        for name in sorted(names.held_names(wallet)):
+            try:
+                out.append(await names.resolve(self.network, name))
+            except Exception as e:
+                out.append({'name': name, 'error': str(e)})
+        return out
+
+    @command('wpn')
+    async def setnamerecord(self, name, record, password=None, wallet: Abstract_Wallet = None):
+        """Set a name's record: its owner token goes back to the same address with the record in
+        an OP_RETURN (the record counts only that way). record {} clears it."""
+        from . import names
+        rec = json.loads(record) if isinstance(record, str) else record
+        tx = names.make_record_tx(wallet, name, rec or {})
+        wallet.sign_transaction(tx, password)
+        await self.network.broadcast_transaction(tx)
+        return tx.txid()
+
+    @command('wpn')
+    async def registername(self, name, to_address=None, password=None, wallet: Abstract_Wallet = None):
+        """Register a name: LABEL.RVN with 1 unit, 0 decimals, not reissuable (burn as for any
+        root asset), or a sub-name of a name this wallet holds (its owner token goes back to
+        where it was, which clears the parent's record: set it again)."""
+        from . import names
+        tx = names.make_register_tx(wallet, name, to_address=self._resolver(to_address, wallet))
+        wallet.sign_transaction(tx, password)
+        await self.network.broadcast_transaction(tx)
+        return tx.txid()
+
+    # ------------------------------------------------ token-controlled addresses (P2AH)
+
+    @command('w')
+    async def addassetauthaddress(self, nrequired, owner_assets, wallet: Abstract_Wallet = None):
+        """Watch the token-controlled address that nrequired of owner_assets (owner tokens NAME!
+        or unique assets ROOT#TAG, a list or comma separated) control. The preimage is not in the
+        seed: back it up (it is in the result). The 1-of-1 address of every token the wallet holds
+        is watched without this."""
+        from . import assetauth
+        names = owner_assets if isinstance(owner_assets, list) else [n.strip() for n in str(owner_assets).split(',') if n.strip()]
+        return assetauth.add_address(wallet, int(nrequired), names)
+
+    @command('w')
+    async def listassetauthaddresses(self, wallet: Abstract_Wallet = None):
+        """Token-controlled addresses this wallet knows: threshold, names, which of them the
+        wallet holds, balance."""
+        from . import assetauth
+        known = assetauth.watch(wallet)
+        res = []
+        for a, pre in known.items():
+            d = assetauth.describe(wallet, a, pre)
+            d['balance'] = {k: str(to_decimal(v) / COIN) for k, v in d['balance'].items()}
+            res.append(d)
+        return res
+
+    @command('w')
+    async def listassetauthutxos(self, address, wallet: Abstract_Wallet = None):
+        """Coins and assets at a token-controlled address this wallet knows."""
+        from . import assetauth
+        assetauth.watch(wallet)
+        return [{'txid': c.prevout.txid.hex(), 'vout': c.prevout.out_idx, 'asset': c.asset,
+                 'amount': str(to_decimal(c.value_sats(asset_aware=True)) / COIN), 'height': c.block_height}
+                for c in assetauth.utxos(wallet, address)]
+
+    @command('w')
+    async def getassetauthinfo(self, address_or_preimage, wallet: Abstract_Wallet = None):
+        """Threshold, names, hash and address of a token-controlled address given by its preimage
+        (hex), or of a known one of this wallet given by its address."""
+        from . import assetauth
+        x = str(address_or_preimage)
+        try:
+            pre = bytes.fromhex(x)
+        except ValueError:
+            pre = None
+        if pre is None:
+            pre = assetauth.preimage_of(wallet, x)
+        info = assetauth.preimage_info(pre)
+        return {'address': info['address'], 'required': info['m'], 'names': info['names'],
+                'hash': info['hash160'].hex(), 'preimage': pre.hex(),
+                'scriptPubKey': bitcoin.address_to_script(info['address'])}
+
+    def _assetauth_outputs(self, outputs, wallet):
+        from .transaction import PartialTxOutput
+        if isinstance(outputs, str):
+            outputs = json.loads(outputs, parse_float=lambda x: str(to_decimal(x)))
+        if isinstance(outputs, dict):
+            outputs = list(outputs.items())
+        res = []
+        for address, amount in outputs:
+            address = self._resolver(address, wallet)
+            if isinstance(amount, dict):
+                for asset, n in (amount.get('transfer') or {}).items():
+                    res.append(PartialTxOutput.from_address_and_value(address, satoshis(n), asset=asset))
+                if set(amount) - {'transfer'}:
+                    raise UserFacingException('an output is an amount or {"transfer": {ASSET: amount}}')
+            else:
+                res.append(PartialTxOutput.from_address_and_value(address, satoshis(amount)))
+        return res
+
+    async def _assetauth_build(self, from_address, outputs, options, wallet):
+        from . import assetauth
+        options = dict(options or {})
+        assetauth.watch(wallet)
+        roots = {}
+        for name, op in (options.get('roots') or {}).items():
+            if isinstance(op, str):
+                txid, vout = op.split(':')
+            else:
+                txid, vout = op['txid'], op['vout']
+            roots[name] = await assetauth.fetch_root(self.network, txid, int(vout))
+        fee_from = options.get('fee_from', 'address')
+        fee_from = 'wallet' if fee_from == 'wallet' else 'address'
+        tx = assetauth.build_spend(wallet, from_address, self._assetauth_outputs(outputs, wallet), roots=roots,
+                                   fee_from=fee_from, fee=options.get('fee'),
+                                   root_change=options.get('root_change', 'fresh'),
+                                   token_outputs=options.get('token_outputs'))
+        tx._assetauth_consented = True  # the wallet built it at the user's request
+        return tx
+
+    @command('wpn')
+    async def spendassetauth(self, from_address, outputs, options=None, password=None, wallet: Abstract_Wallet = None):
+        """Spend from a token-controlled address with the tokens this wallet holds. outputs:
+        {address: amount or {"transfer": {ASSET: amount}}}. options: fee_from ("token-controlled
+        address", default, or "wallet"), root_change ("fresh" or "same"), token_outputs {name:
+        address}, fee, broadcast (default true), roots {name: "txid:vout"} for tokens of other
+        holders (then the result is a PSBT for them to sign, as createassetauthtx)."""
+        tx = await self._assetauth_build(from_address, outputs, options, wallet)
+        wallet.sign_transaction(tx, password, allow_assetauth=True)
+        if not tx.is_complete():
+            return {'complete': False, 'psbt': tx.serialize()}
+        tx.finalize_psbt()
+        if (options or {}).get('broadcast', True):
+            await self.network.broadcast_transaction(tx)
+        return {'complete': True, 'txid': tx.txid(), 'hex': tx.serialize()}
+
+    @command('wpn')
+    async def createassetauthtx(self, from_address, outputs, options=None, password=None, wallet: Abstract_Wallet = None):
+        """A PSBT spending from a token-controlled address, with the preimage and every authorising
+        token as an input: the wallet's own tokens (signed unless options sign is false) and the
+        others' given in options roots {name: "txid:vout"}, which their holders sign
+        (signtransaction with allow_assetauth, or the node's walletprocesspsbt). Other options as
+        spendassetauth."""
+        tx = await self._assetauth_build(from_address, outputs, options, wallet)
+        if (options or {}).get('sign', True):
+            wallet.sign_transaction(tx, password, allow_assetauth=True)
+        from . import assetauth
+        return {'psbt': tx.serialize(), 'complete': tx.is_complete(),
+                'token_controlled_inputs': assetauth.token_controlled_inputs(tx)}
+
+    @command('w')
+    async def decodeassetauthtx(self, tx, wallet: Abstract_Wallet = None):
+        """The token-controlled inputs of a transaction or PSBT, with names, threshold and whether
+        they are authorised, and what signing it with this wallet would authorise."""
+        from . import assetauth
+        tx = tx_from_any(tx)
+        tx.add_info_from_wallet(wallet)
+        return {'token_controlled_inputs': assetauth.token_controlled_inputs(tx),
+                'consent_needed': assetauth.consent_lines(wallet, tx)}
 
     @command('n')
     async def getaddressbalance(self, address):
@@ -862,10 +1169,16 @@ class Commands:
     @command('wp')
     async def payto(self, destination, amount, fee=None, feerate=None, from_addr=None, from_coins=None, change_addr=None,
                     nocheck=False, unsigned=False, rbf=True, password=None, locktime=None, addtransaction=False,
-                    asset=None, wallet: Abstract_Wallet = None):
+                    asset=None, expected_address=None, wallet: Abstract_Wallet = None):
         """Create a transaction. With --asset, amount is in units of that asset (a toll the
-        asset carries is added as coin outputs to its holder). """
+        asset carries is added as coin outputs to its holder). The destination may be a name
+        (ALICE.RVN): it is resolved, checked, and used only if it resolves to expected_address."""
         self.nocheck = nocheck
+        from . import names as _names
+        sent_name = None
+        if destination and _names.looks_like_name(destination):
+            res = await _names.resolve_for_send(self.network, wallet, destination, expected_address)
+            sent_name, destination = res['name'], res['address']
         tx_fee = satoshis(fee)
         domain_addr = from_addr.split(',') if from_addr else None
         domain_coins = from_coins.split(',') if from_coins else None
@@ -890,6 +1203,8 @@ class Commands:
             password=password,
             locktime=locktime)
         result = tx.serialize()
+        if sent_name:
+            _names.remember_send(wallet, tx.txid(), sent_name, destination)
         if addtransaction:
             await self.addtransaction(result, wallet=wallet)
         return result
@@ -1580,6 +1895,18 @@ param_descriptions = {
 
 command_options = {
     'password':    ("-W", "Password"),
+    'address':     (None, "Address"),
+    'asset_name':  (None, "Asset name"),
+    'addresses':   (None, "Addresses, comma separated"),
+    'sequence':    (None, "Sequence of a signed ballot (the highest counts)"),
+    'snapshot_hash': (None, "Hash of the snapshot block"),
+    'approval':    (None, "Approval vote: a ballot approves any set of options"),
+    'signed_ballots': (None, "Signed (off-chain) ballots instead of ballots on the chain"),
+    'end_height':  (None, "Last block of the voting window"),
+    'snapshot_height': (None, "Snapshot block"),
+    'quorum':      (None, "Quorum in 1/10000 of the eligible supply"),
+    'threshold':   (None, "Threshold in 1/10000 of the votes that did not abstain"),
+    'ballots':     (None, "Signed ballots, JSON list"),
     'new_password':(None, "New Password"),
     'encrypt_file':(None, "Whether the file on disk should be encrypted with the provided password"),
     'receiving':   (None, "Show only receiving addresses"),
@@ -1634,6 +1961,9 @@ command_options = {
     'to_address':  (None, "Address that receives the claimed tokens or the payout"),
     'amount':      (None, "Amount (default: all available)"),
     'option':      (None, "Option number to cast for (vote tokens), or yes/no/abstain (vaults)"),
+    'allow_assetauth': (None, "Allow signing when the wallet's tokens authorise spends from token-controlled addresses"),
+    'options':     (None, "JSON object of options"),
+    'expected_address': (None, "The address a name must resolve to before anything is sent to it"),
 }
 
 
@@ -1652,6 +1982,17 @@ arg_types = {
     'jsontx': json_loads,
     'inputs': json_loads,
     'outputs': json_loads,
+    'options': json_loads,
+    'owner_assets': lambda x: json.loads(x) if x.strip().startswith('[') else x,
+    'allow_assetauth': eval_bool,
+    'nrequired': int,
+    'sequence': int,
+    'end_height': int,
+    'snapshot_height': int,
+    'quorum': int,
+    'threshold': int,
+    'approval': eval_bool,
+    'signed_ballots': eval_bool,
     'fee': lambda x: str(to_decimal(x)) if x is not None else None,
     'amount': lambda x: str(to_decimal(x)) if not parse_max_spend(x) else x,
     'locktime': int,

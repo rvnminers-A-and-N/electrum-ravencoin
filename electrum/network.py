@@ -1203,6 +1203,62 @@ class Network(Logger, NetworkRetryManager[ServerAddr]):
 
     @best_effort_reliable
     @catch_server_exceptions
+    async def name_resolve(self, name: str):
+        if self.interface is None:
+            raise RequestTimedOut()
+        return await self.interface.name_resolve(name)
+
+    @best_effort_reliable
+    @catch_server_exceptions
+    async def name_get_record(self, name: str):
+        if self.interface is None:
+            raise RequestTimedOut()
+        return await self.interface.name_get_record(name)
+
+    @best_effort_reliable
+    @catch_server_exceptions
+    async def voting_list_proposals(self, asset_name: str = '', from_height: int = 0, to_height: int = None):
+        if self.interface is None:
+            raise RequestTimedOut()
+        return await self.interface.voting_list_proposals(asset_name, from_height, to_height)
+
+    @best_effort_reliable
+    @catch_server_exceptions
+    async def voting_get_proposal(self, txid: str):
+        if self.interface is None:
+            raise RequestTimedOut()
+        return await self.interface.voting_get_proposal(txid)
+
+    @best_effort_reliable
+    @catch_server_exceptions
+    async def voting_get_ballots(self, txid: str):
+        if self.interface is None:
+            raise RequestTimedOut()
+        return await self.interface.voting_get_ballots(txid)
+
+    @best_effort_reliable
+    @catch_server_exceptions
+    async def voting_get_tally(self, txid: str, ballots: list = None):
+        if self.interface is None:
+            raise RequestTimedOut()
+        return await self.interface.voting_get_tally(txid, ballots)
+
+    @best_effort_reliable
+    @catch_server_exceptions
+    async def vault_list_proposals(self, asset: str):
+        if self.interface is None:
+            raise RequestTimedOut()
+        return await self.interface.vault_list_proposals(asset)
+
+    @best_effort_reliable
+    @catch_server_exceptions
+    async def vault_get_holder(self, asset: str, sh: str):
+        if self.interface is None:
+            raise RequestTimedOut()
+        return await self.interface.vault_get_holder(asset, sh)
+
+    @best_effort_reliable
+    @catch_server_exceptions
     async def get_vault_info(self, asset: str) -> Optional[Dict]:
         if self.interface is None:
             raise RequestTimedOut()

@@ -81,6 +81,7 @@ class PaymentIdentifierType(IntEnum):
     OPENALIAS = 8
     LNADDR = 9
     DOMAINLIKE = 10
+    NAME = 11  # ALICE.RVN (names, phase 1): resolved through the server, checked by the wallet
 
 
 class FieldsForGUI(NamedTuple):
@@ -126,6 +127,8 @@ class PaymentIdentifier(Logger):
         self.emaillike = None
         self.domainlike = None
         self.openalias_data = None
+        self.name_text = None
+        self.name_data = None  # resolve result of a name
         #
         self.bip70 = None
         self.bip70_data = None
@@ -170,7 +173,7 @@ class PaymentIdentifier(Logger):
 
     def is_onchain(self):
         if self._type in [PaymentIdentifierType.SPK, PaymentIdentifierType.MULTILINE, PaymentIdentifierType.BIP70,
-                          PaymentIdentifierType.OPENALIAS, PaymentIdentifierType.BIP21]:
+                          PaymentIdentifierType.OPENALIAS, PaymentIdentifierType.BIP21, PaymentIdentifierType.NAME]:
             return True
         if self._type in [PaymentIdentifierType.LNURLP, PaymentIdentifierType.BOLT11, PaymentIdentifierType.LNADDR]:
             return bool(self.bolt11) and bool(self.bolt11.get_address())
@@ -279,6 +282,15 @@ class PaymentIdentifier(Logger):
                 self._type = PaymentIdentifierType.EMAILLIKE
                 self.emaillike = contact['address']
                 self.set_state(PaymentIdentifierState.NEED_RESOLVE)
+        elif self._looks_like_name(text):
+            from . import names
+            self._type = PaymentIdentifierType.NAME
+            try:
+                self.name_text = names.parse_name(text)
+                self.set_state(PaymentIdentifierState.NEED_RESOLVE)
+            except names.NameError_ as e:
+                self.error = str(e)
+                self.set_state(PaymentIdentifierState.INVALID)
         elif re.match(RE_EMAIL, text):
             self._type = PaymentIdentifierType.EMAILLIKE
             self.emaillike = text
@@ -292,6 +304,14 @@ class PaymentIdentifier(Logger):
             self.error = f"Unknown payment identifier:\n{truncated_text}"
             self.set_state(PaymentIdentifierState.INVALID)
 
+    @staticmethod
+    def _looks_like_name(text: str) -> bool:
+        from . import names
+        if names.looks_like_name(text):
+            return True
+        look, n = names.ascii_lookalike(text.strip())
+        return bool(look) and names.looks_like_name(look)
+
     def resolve(self, *, on_finished: Callable[['PaymentIdentifier'], None]) -> None:
         assert self._state == PaymentIdentifierState.NEED_RESOLVE
         coro = self._do_resolve(on_finished=on_finished)
@@ -300,6 +320,26 @@ class PaymentIdentifier(Logger):
     @log_exceptions
     async def _do_resolve(self, *, on_finished: Callable[['PaymentIdentifier'], None] = None):
         try:
+            if self.name_text:
+                from . import names
+                network = self.wallet.network if self.wallet else None
+                if network is None:
+                    raise Exception('names need a connection to a server')
+                res = await names.resolve(network, self.name_text)
+                look = names.address_book_lookalikes(self.wallet, res['name'])
+                if look:
+                    res['warnings'] = list(res.get('warnings') or []) + [f'You sent to {", ".join(look)} before; this is {res["name"]}']
+                self.name_data = res
+                if not res.get('checked'):
+                    self.error = names.confirm_text(res) + '\n' + _('The wallet could not confirm the server\'s answer.')
+                    self.set_state(PaymentIdentifierState.ERROR)
+                    return
+                self.spk = bytes.fromhex(bitcoin.address_to_script(res['address']))
+                self.spk_is_address = True
+                if res.get('warnings') or res.get('confusable_with'):
+                    self.warning = names.confirm_text(res)
+                self.set_state(PaymentIdentifierState.AVAILABLE)
+                return
             if self.emaillike or self.domainlike:
                 # TODO: parallel lookup?
                 data = await self.resolve_openalias()
@@ -612,7 +652,12 @@ class PaymentIdentifier(Logger):
         comment = None
         amount_range = None
 
-        if (self.emaillike or self.domainlike) and self.openalias_data:
+        if self.name_text and self.name_data:
+            res = self.name_data
+            recipient = f'{res["name"]} <{res["address"]}>'
+            description = res['name']
+            validated = bool(res.get('checked')) and not res.get('warnings') and not res.get('confusable_with')
+        elif (self.emaillike or self.domainlike) and self.openalias_data:
             key = self.emaillike if self.emaillike else self.domainlike
             address = self.openalias_data.get('address')
             name = self.openalias_data.get('name')

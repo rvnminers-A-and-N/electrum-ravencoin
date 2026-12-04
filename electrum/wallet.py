@@ -2756,12 +2756,17 @@ class Abstract_Wallet(ABC, Logger, EventListener):
         txout.is_change = self.is_change(address)
         self._add_txinout_derivation_info(txout, address, only_der_suffix=only_der_suffix)
 
-    def sign_transaction(self, tx: Transaction, password) -> Optional[PartialTransaction]:
-        """ returns tx if successful else None """
+    def sign_transaction(self, tx: Transaction, password, *, allow_assetauth: bool = False) -> Optional[PartialTransaction]:
+        """ returns tx if successful else None
+        allow_assetauth: sign even if the wallet's tokens authorise spends from token-controlled
+        addresses in tx (otherwise AssetAuthConsentRequired lists them). Transactions the wallet
+        built for such a spend carry the consent already."""
         if self.is_watching_only():
             return
         if not isinstance(tx, PartialTransaction):
             return
+        from .assetauth import check_consent
+        check_consent(self, tx, allow_assetauth or getattr(tx, '_assetauth_consented', False))
         if any(DummyAddress.is_dummy_address(txout.address) for txout in tx.outputs()):
             raise DummyAddressUsedInTxException("tried to sign tx with dummy address!")
         # note: swap signing does not require the password

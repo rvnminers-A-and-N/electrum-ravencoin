@@ -940,6 +940,9 @@ class Transaction:
             return ''
         assert isinstance(txin, PartialTxInput)
 
+        if txin.assetauth_preimage is not None:
+            # token-controlled input: one minimal push of the preimage, no signature
+            return construct_script([txin.assetauth_preimage])
         if txin.is_p2sh_segwit() and txin.redeem_script:
             return construct_script([txin.redeem_script])
         if txin.is_native_segwit():
@@ -1428,6 +1431,7 @@ class PSBTInputType(IntEnum):
     BIP32_DERIVATION = 6
     FINAL_SCRIPTSIG = 7
     FINAL_SCRIPTWITNESS = 8
+    HASH160 = 0x0c  # BIP174 PSBT_IN_HASH160: the preimage of a token-controlled (P2AH) input
 
 
 class PSBTOutputType(IntEnum):
@@ -1525,6 +1529,7 @@ class PartialTxInput(TxInput, PSBTSection):
         self.bip32_paths = {}  # type: Dict[bytes, Tuple[bytes, Sequence[int]]]  # pubkey -> (xpub_fingerprint, path)
         self.redeem_script = None  # type: Optional[bytes]
         self.witness_script = None  # type: Optional[bytes]
+        self.assetauth_preimage = None  # type: Optional[bytes]  # P2AH input: scriptSig is a push of this
         self._unknown = {}  # type: Dict[bytes, bytes]
 
         self._script_descriptor = None  # type: Optional[Descriptor]
@@ -1554,7 +1559,21 @@ class PartialTxInput(TxInput, PSBTSection):
 
     @property
     def script_descriptor(self):
+        if self._script_descriptor is None and len(self.part_sigs) == 1:
+            # An input of another signer (a co-signed PSBT) that it signed but did not finalize:
+            # a P2PKH output (asset data allowed behind it) whose key hash is that of the signature's key.
+            self._script_descriptor = self._pkh_descriptor_from_part_sig()
         return self._script_descriptor
+
+    def _pkh_descriptor_from_part_sig(self) -> Optional[Descriptor]:
+        from .descriptor import get_singlesig_descriptor_from_legacy_leaf
+        spk = self.scriptpubkey
+        if not spk or len(spk) < 25 or spk[:3] != bytes.fromhex('76a914') or spk[23:25] != bytes.fromhex('88ac'):
+            return None
+        pubkey = next(iter(self.part_sigs))
+        if hash_160(pubkey) != spk[3:23]:
+            return None
+        return get_singlesig_descriptor_from_legacy_leaf(pubkey=pubkey.hex(), script_type='p2pkh')
 
     @script_descriptor.setter
     def script_descriptor(self, desc: Optional[Descriptor]):
@@ -1694,6 +1713,10 @@ class PartialTxInput(TxInput, PSBTSection):
                 raise SerializationError(f"duplicate key: {repr(kt)}")
             self.witness = val
             if key: raise SerializationError(f"key for {repr(kt)} must be empty")
+        elif kt == PSBTInputType.HASH160 and len(key) == 20 and self._is_assetauth_preimage(key, val):
+            if self.assetauth_preimage is not None:
+                raise SerializationError(f"duplicate key: {repr(kt)}")
+            self.assetauth_preimage = val
         else:
             full_key = self.get_fullkey_from_keytype_and_key(kt, key)
             if full_key in self._unknown:
@@ -1720,9 +1743,29 @@ class PartialTxInput(TxInput, PSBTSection):
             wr(PSBTInputType.FINAL_SCRIPTSIG, self.script_sig)
         if self.witness is not None:
             wr(PSBTInputType.FINAL_SCRIPTWITNESS, self.witness)
+        if self.assetauth_preimage is not None and self.script_sig is None:
+            wr(PSBTInputType.HASH160, self.assetauth_preimage, key=hash_160(self.assetauth_preimage))
         for full_key, val in sorted(self._unknown.items()):
             key_type, key = self.get_keytype_and_key_from_fullkey(full_key)
             wr(key_type, val, key=key)
+
+    @staticmethod
+    def _is_assetauth_preimage(key: bytes, val: bytes) -> bool:
+        if hash_160(val) != key:
+            raise SerializationError('PSBT_IN_HASH160: the preimage does not hash to its key')
+        try:
+            from .assets_v2 import parse_assetauth_preimage
+            parse_assetauth_preimage(val)
+        except Exception:
+            return False  # some other hash lock: kept as an unknown field
+        return True
+
+    def is_assetauth(self) -> bool:
+        '''A token-controlled (P2AH) input whose preimage is known.'''
+        if self.assetauth_preimage is None:
+            return False
+        spk = self.scriptpubkey
+        return spk is None or spk[:25] == bytes([0x76, 0xa9, 0x14]) + hash_160(self.assetauth_preimage) + bytes([0x87, 0x77])
 
     def value_sats(self, *, asset_aware=False) -> Optional[int]:
         if (val := super().value_sats(asset_aware=asset_aware)) is not None:
@@ -1766,6 +1809,8 @@ class PartialTxInput(TxInput, PSBTSection):
             return True
         if self.script_sig is not None and not self.is_segwit():
             return True
+        if self.is_assetauth():
+            return True
         if desc := self.script_descriptor:
             try:
                 desc.satisfy(allow_dummy=False, sigdata=self.part_sigs)
@@ -1789,6 +1834,7 @@ class PartialTxInput(TxInput, PSBTSection):
             self.bip32_paths = {}
             self.redeem_script = None
             self.witness_script = None
+            self.assetauth_preimage = None
 
         if self.script_sig is not None and self.witness is not None:
             clear_fields_when_finalized()
@@ -1817,6 +1863,8 @@ class PartialTxInput(TxInput, PSBTSection):
                 self.redeem_script = other_txin.redeem_script
             if other_txin.witness_script is not None:
                 self.witness_script = other_txin.witness_script
+            if getattr(other_txin, 'assetauth_preimage', None) is not None:
+                self.assetauth_preimage = other_txin.assetauth_preimage
             self._unknown.update(other_txin._unknown)
         self.validate_data()
         # try to finalize now
@@ -1864,6 +1912,8 @@ class PartialTxInput(TxInput, PSBTSection):
     def is_segwit(self, *, guess_for_address=False) -> bool:
         if super().is_segwit():
             return True
+        if self.assetauth_preimage is not None:
+            return False  # a token-controlled input: legacy scriptSig, empty witness
         if self.is_native_segwit() or self.is_p2sh_segwit():
             return True
         if self.is_native_segwit() is False and self.is_p2sh_segwit() is False:
@@ -2151,7 +2201,12 @@ class PartialTransaction(Transaction):
             outp._serialize_psbt_section(fd)
 
     def finalize_psbt(self) -> None:
+        # Token-controlled inputs keep their preimage field until every other input is complete,
+        # so that co-signers still see which names they authorise (the node does the same).
+        others_done = all(txin.is_complete() for txin in self.inputs() if not txin.is_assetauth())
         for txin in self.inputs():
+            if txin.is_assetauth() and txin.script_sig is None and not others_done:
+                continue
             txin.finalize()
 
     def combine_with_other_psbt(self, other_tx: 'Transaction') -> None:

@@ -1038,6 +1038,8 @@ def create_dummy_descriptor_from_address(addr: Optional[str]) -> 'Descriptor':
             return 'p2pkh'
         elif addrtype == constants.net.ADDRTYPE_P2SH:
             return 'p2wpkh-p2sh'
+        elif constants.net.ADDRTYPE_P2AH is not None and addrtype == constants.net.ADDRTYPE_P2AH:
+            return 'p2pkh'  # token-controlled: a preimage push, about the size of a key-hash scriptSig
         raise Exception(f'unrecognized address: {repr(addr)}')
 
     script_type = guess_script_type(addr)
