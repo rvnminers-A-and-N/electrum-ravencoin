@@ -930,6 +930,14 @@ class TxDialog(QDialog, MessageBoxMixin):
                                             .format(tx_mined_status.height))
         else:
             self.block_height_label.hide()
+        # Asset tolls (assets_v2) go to the asset's toll holder: show them on their own line,
+        # not inside "Amount sent".
+        self._tolls = self._get_tolls()
+        toll_paid = 0
+        if amount is not None and amount < 0:
+            toll_paid = sum(t['paid'] for t in self._tolls
+                            if not (t['holder_address'] and self.wallet.is_mine(t['holder_address'])))
+            toll_paid = min(toll_paid, -amount)
         if amount is None and ln_amount is None:
             amount_str = _("Transaction unrelated to your wallet")
         elif amount is None:
@@ -938,12 +946,12 @@ class TxDialog(QDialog, MessageBoxMixin):
             if amount > 0:
                 amount_str = _("Amount received:") + ' %s'% format_amount(amount) + ' ' + base_unit
             else:
-                amount_str = _("Amount sent:") + ' %s' % format_amount(-amount) + ' ' + base_unit
+                amount_str = _("Amount sent:") + ' %s' % format_amount(-amount - toll_paid) + ' ' + base_unit
             if fx.is_enabled():
-                if tx_item_fiat:  # historical tx -> using historical price
+                if tx_item_fiat and not toll_paid:  # historical tx -> using historical price
                     amount_str += ' ({})'.format(tx_item_fiat['fiat_value'].to_ui_string())
                 elif tx_details.is_related_to_wallet:  # probably "tx preview" -> using current price
-                    amount_str += ' ({})'.format(format_fiat_and_units(abs(amount)))
+                    amount_str += ' ({})'.format(format_fiat_and_units(abs(amount) - toll_paid))
         if amount_str:
             self.amount_label.setText(amount_str)
         else:
@@ -1014,14 +1022,23 @@ class TxDialog(QDialog, MessageBoxMixin):
 
         run_hook('transaction_dialog_update', self)
 
+    def _get_tolls(self) -> list:
+        # Asset tolls (assets_v2) the transaction pays, as the confirm dialog shows them. A complete
+        # tx (from history) gets its input scripts and values back from the wallet first.
+        if not hasattr(self.wallet, 'get_tx_tolls'):
+            return []
+        try:
+            if not isinstance(self.tx, PartialTransaction):
+                self.tx.add_info_from_wallet(self.wallet)  # sets txin.utxo for the wallet's own coins
+            return self.wallet.get_tx_tolls(self.tx)
+        except Exception:
+            _logger.debug('could not work out tolls', exc_info=True)
+            return []
+
     def _update_toll_and_chain_labels(self):
-        # Asset tolls (assets_v2) the transaction pays, as the confirm dialog shows them.
-        tolls = []
-        if isinstance(self.tx, PartialTransaction) and hasattr(self.wallet, 'get_tx_tolls'):
-            try:
-                tolls = self.wallet.get_tx_tolls(self.tx)
-            except Exception:
-                tolls = []
+        tolls = getattr(self, '_tolls', None)
+        if tolls is None:
+            tolls = self._get_tolls()
         if tolls:
             parts = []
             for t in tolls:
