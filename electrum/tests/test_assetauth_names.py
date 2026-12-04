@@ -7,17 +7,25 @@ from electrum.transaction import PartialTransaction, PartialTxInput, PartialTxOu
 
 from . import ElectrumTestCase
 
+SFX = '.' + constants.net.ASSET_PREFIX.decode().upper()  # the chain's name suffix (.RVN, .EVR)
+OTHER = '.EVR' if SFX == '.RVN' else '.RVN'
+
 
 class TestAssetAuth(ElectrumTestCase):
     TESTNET = True
     # p2ah-design.md 3.12 (main net, testnet / regtest)
     VECTORS = [
         (1, ['ACME!'], '01010541434d4521', '7330f8b5ef077d8a3b16c0c62f5b531c5c9bab56',
-         'HH2Cm1Jm6qRLRm6KAG8R6KuaetVeGfGTzu', 'JV31iLCdENoxt4WaEX8NYhiwYQGUSmsDE9'),
+         {'rvn': 'HH2Cm1Jm6qRLRm6KAG8R6KuaetVeGfGTzu', 'evr': 'ASGx2AEs2mYSXPiqk8TzrCHCxK7cBcQ5pp'},
+         'JV31iLCdENoxt4WaEX8NYhiwYQGUSmsDE9'),
         (2, ['GAMMA!', 'ALPHA!', 'BETA!'], '020306414c504841210542455441210647414d4d4121',
-         'a9d32ea003ca0651ecef94530a1a7bc6a1801d8e', 'HN15ZxMdY1KXEfDk7Y5YGg2nVjrbk7vWjo', None),
+         'a9d32ea003ca0651ecef94530a1a7bc6a1801d8e',
+         {'rvn': 'HN15ZxMdY1KXEfDk7Y5YGg2nVjrbk7vWjo', 'evr': 'AXFpq7HjTwSdLHrGhQR82YQQoAUZencXcW'}, None),
         (1, ['ACME#CFO'], '01010841434d452343464f', 'eafbd108c5e30b3aec169194786ccdc4ca2f4717',
-         'HTwcAkbupvRsSKuGhkzvYhgVevb4Y5Wdrw', None),
+         {'rvn': 'HTwcAkbupvRsSKuGhkzvYhgVevb4Y5Wdrw', 'evr': 'AdCMRuY1krYyXxXoHdLWJa47xMD2QyMpPa'}, None),
+        (2, ['ACME!', 'ACME#CFO', 'ACME#CTO'], '02030541434d45210841434d452343464f0841434d452343544f',
+         '4cbaea8424acf82f2e47066753e3da8b11d85520',
+         {'rvn': 'HDWqf5cG8cRieAb7fkVvKUECKdRy2iUa2j', 'evr': 'ANmavEYN4YYpjoDeFcqW5Lbpd43vzqdWee'}, None),
     ]
 
     def test_vectors(self):
@@ -26,14 +34,14 @@ class TestAssetAuth(ElectrumTestCase):
             try:
                 a, p = address_for(m, names)
                 self.assertEqual(pre, p.hex())
-                self.assertEqual(main, a)
+                self.assertEqual(main[constants.net.ASSET_PREFIX.decode()], a)
                 info = preimage_info(p)
                 self.assertEqual(h, info['hash160'].hex())
                 self.assertEqual(sorted(names, key=str.encode), info['names'])
                 self.assertEqual('76a914' + h + '8777', bitcoin.address_to_script(a))
             finally:
                 constants.set_testnet()
-            if test:
+            if test and constants.net.ADDRTYPE_P2AH == 43:
                 self.assertEqual(test, address_for(m, names)[0])
 
     def test_scriptsig_is_one_minimal_push(self):
@@ -112,19 +120,19 @@ class TestNames(ElectrumTestCase):
     TESTNET = True
 
     def test_parse(self):
-        self.assertEqual('ALICE_2.RVN', parse_name('  alice_2.rvn '))
-        self.assertEqual('ALICE.RVN/PAY/X', parse_name('Alice.RVN/pay/x'))
-        for bad, text in [('ALICE', 'names end in .RVN'), ('PAY.ALICE.RVN', 'the part before .RVN'),
-                          ('_A.RVN', 'the part before'), ('A__B.RVN', 'the part before'),
-                          ('ALICE.RVN/_X', 'each part after /'), ('ALICE.EVR', 'names end in .RVN'),
-                          ('A' * 27 + '.RVN', 'at most 26 characters'),
-                          ('АLICE.RVN', 'the text looks like ALICE.RVN'),
-                          ('☃.RVN', 'only A-Z, 0-9, _ and one suffix')]:
+        self.assertEqual('ALICE_2' + SFX, parse_name('  alice_2' + SFX.lower() + ' '))
+        self.assertEqual('ALICE' + SFX + '/PAY/X', parse_name('Alice' + SFX + '/pay/x'))
+        for bad, text in [('ALICE', 'names end in ' + SFX), ('PAY.ALICE' + SFX, 'the part before ' + SFX),
+                          ('_A' + SFX, 'the part before'), ('A__B' + SFX, 'the part before'),
+                          ('ALICE' + SFX + '/_X', 'each part after /'), ('ALICE' + OTHER, 'names end in ' + SFX),
+                          ('A' * 27 + SFX, 'at most 26 characters'),
+                          ('АLICE' + SFX, 'the text looks like ALICE' + SFX),
+                          ('☃' + SFX, 'only A-Z, 0-9, _ and one suffix')]:
             with self.assertRaises(NameError_) as cm:
                 parse_name(bad)
             self.assertIn(text, str(cm.exception), bad)
-        self.assertTrue(is_name_owner_token('ALICE.RVN!'))
-        self.assertFalse(is_name_owner_token('ALICE.RVN') or is_name_owner_token('ALICE!'))
+        self.assertTrue(is_name_owner_token('ALICE' + SFX + '!'))
+        self.assertFalse(is_name_owner_token('ALICE' + SFX) or is_name_owner_token('ALICE!'))
 
     def test_skeleton(self):
         for a, b in [('B0B', 'BOB'), ('AL1CE', 'ALICE'), ('ALlCE', 'AIICE'), ('RNA', 'MA'), ('VVX', 'WX'), ('5Z8G', 'S2B6')]:

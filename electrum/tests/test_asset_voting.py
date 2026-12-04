@@ -1,7 +1,7 @@
 import json
 import os
 
-from electrum import asset_voting as av
+from electrum import asset_voting as av, constants
 from electrum.vote_vault import vault_proposal
 
 from . import ElectrumTestCase
@@ -41,7 +41,7 @@ class TestAssetVoting(ElectrumTestCase):
         v = self.v
         self.assertEqual(v['message'], av.ballot_message(v['txid'], v['snapshot'], 'mkSCKQDifXuFKYCK65a9JDXBryprHrVqCq', 1, 7))
         checked = 0
-        for s in v['signed']['rvn']:
+        for s in v['signed'][constants.net.ASSET_PREFIX.decode()]:
             b = s['ballot']
             if not b or len(b.get('signatures') or []) != 1 or b.get('redeem_script') or s['error'] == 'bad-address':
                 continue
