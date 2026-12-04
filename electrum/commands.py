@@ -1182,7 +1182,7 @@ class Commands:
                                 change_address=self._resolver(o.get('change_address'), wallet))
         name = f"{source.lstrip('$&').rstrip('#')}^{part}"
         return await self._send_or_return(tx, password, wallet, o, {
-            'name': name, 'tally_addresses': [vote_tally_address(name, i) for i in range(1, n + 1)]})
+            'name': name, 'tally_addresses': [vote_tally_address(name, i) for i in range(n)]})
 
     @command('wpn')
     async def issuevault(self, asset, amount, fund, options=None, password=None, wallet: Abstract_Wallet = None):
