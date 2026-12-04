@@ -10,7 +10,7 @@ Every builder returns an unsigned PartialTransaction with RBF on, in the node's 
 - issue: the burn, the owner or parent token sent back, coin change, then (restricted) the verifier
   output and the issue output last;
 - tags and freezes: the qualifier or owner token sent back (the authority must move), coin change,
-  the null asset data outputs, and for added tags the burn of 0.1 coin per tag.
+  the null asset data outputs; added tags burn 0.1 coin each (with the funded outputs).
 A tag or address freeze for a key address is c0 14 <hash>; for a script or token-controlled address it
 is the typed form c0 15 <02|03 hash>, which the chain takes only with assets_v2.
 '''
@@ -175,7 +175,8 @@ def make_address_tag_tx(wallet: 'Abstract_Wallet', asset: str, addresses: Sequen
     tail = [PartialTxOutput(scriptpubkey=null_data_script(asset, a, flag), value=0) for a in addresses]
     head = [_back(ac)]
     if asset.startswith('#') and flag:
-        tail.append(burn_output(net.BURN_ADDRESSES.AddNullQualifierTagBurnAddress,
+        # the burn has value: it goes with the funded outputs, not the zero-value tail
+        head.append(burn_output(net.BURN_ADDRESSES.AddNullQualifierTagBurnAddress,
                                 int(net.BURN_AMOUNTS.AddNullQualifierTagBurnAmount * COIN) * len(addresses)))
     return build(wallet, inputs=[ac], head=head, tail=tail, fee=fee, change_addr=change_address)
 
