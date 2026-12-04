@@ -216,7 +216,11 @@ class AddressList(MyTreeView):
             self.set_editability(address_item)
             address_item[self.Columns.FIAT_BALANCE].setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
             # setup column 0
-            if self.wallet.is_change(address):
+            pq_kind = self.wallet.is_pq_address_mine(address) and self.wallet.get_txin_type(address)
+            if pq_kind:
+                address_item[self.Columns.TYPE].setText(_('post-quantum') if pq_kind == 'pq' else _('post-quantum P2SH'))
+                address_item[self.Columns.TYPE].setBackground(ColorScheme.BLUE.as_color(True))
+            elif self.wallet.is_change(address):
                 address_item[self.Columns.TYPE].setText(_('change'))
                 address_item[self.Columns.TYPE].setBackground(ColorScheme.YELLOW.as_color(True))
             else:

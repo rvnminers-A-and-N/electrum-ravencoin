@@ -169,6 +169,11 @@ class TxOutput:
         if asset:
             from .asset import generate_transfer_script_from_base
             assert isinstance(value, int)
+            if bitcoin.address_to_payload(address)[0] == bitcoin.OnchainOutputType.WITVER2_PQ:
+                # pq-outputs.md: assets sit on PQ programs only P2SH-wrapped; a native v2
+                # output with asset data is non-standard and would be lost to the sender.
+                raise bitcoin.InvalidAddressForAsset(
+                    'assets cannot be sent to a native post-quantum address; use its P2SH form')
             return cls(scriptpubkey=bfh(generate_transfer_script_from_base(asset, value, bitcoin.address_to_script(address), memo=memo)),
                        value=0)
         else:
@@ -669,6 +674,7 @@ SCRIPTPUBKEY_TEMPLATE_P2AH = [opcodes.OP_DUP, opcodes.OP_HASH160, OPPushDataGene
 SCRIPTPUBKEY_TEMPLATE_WITNESS_V0 = [opcodes.OP_0, OPPushDataGeneric(lambda x: x in (20, 32))]
 SCRIPTPUBKEY_TEMPLATE_P2WPKH = [opcodes.OP_0, OPPushDataGeneric(lambda x: x == 20)]
 SCRIPTPUBKEY_TEMPLATE_P2WSH = [opcodes.OP_0, OPPushDataGeneric(lambda x: x == 32)]
+SCRIPTPUBKEY_TEMPLATE_PQ_V2 = [opcodes.OP_2, OPPushDataGeneric(lambda x: x == 32)]
 SCRIPTPUBKEY_TEMPLATE_ANYSEGWIT = [OP_ANYSEGWIT_VERSION, OPPushDataGeneric(lambda x: x in list(range(2, 40 + 1)))]
 
 
@@ -764,16 +770,10 @@ def get_address_from_output_script(_bytes: bytes, *, net=None) -> Optional[str]:
         except bitcoin.BitcoinException:
             return None
 
-    # segwit address (version 0)
-    if match_script_against_template(decoded, SCRIPTPUBKEY_TEMPLATE_WITNESS_V0):
-        return hash_to_segwit_addr(decoded[1][1], witver=0, net=net)
-
-    # segwit address (version 1-16)
-    future_witness_versions = list(range(opcodes.OP_1, opcodes.OP_16 + 1))
-    for witver, opcode in enumerate(future_witness_versions, start=1):
-        match = [opcode, OPPushDataGeneric(lambda x: 2 <= x <= 40)]
-        if match_script_against_template(decoded, match):
-            return hash_to_segwit_addr(decoded[1][1], witver=witver, net=net)
+    # post-quantum address (pq_v2: witness version 2, 32-byte program). Other witness programs have
+    # no address on these chains (the HRP is the PQ one).
+    if match_script_against_template(decoded, SCRIPTPUBKEY_TEMPLATE_PQ_V2):
+        return hash_to_segwit_addr(decoded[1][1], witver=2, net=net)
 
     return None
 
