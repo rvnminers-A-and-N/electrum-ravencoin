@@ -708,6 +708,127 @@ class Commands:
         await self.network.broadcast_transaction(tx)
         return {'txid': tx.txid()}
 
+    # ---- asset trade offers and HTLC swaps (offers-spec.md; same names and arguments as the node)
+
+    @staticmethod
+    def _opts(options) -> dict:
+        if options is None:
+            return {}
+        if isinstance(options, str):
+            options = json.loads(options, parse_float=lambda x: str(to_decimal(x)))
+        if not isinstance(options, dict):
+            raise UserFacingException('options must be a JSON object')
+        return options
+
+    @staticmethod
+    def _fee_opt(o: dict):
+        if o.get('feeRate') is not None:
+            rate = to_decimal(o['feeRate'])       # coins per kB, as the node's feeRate
+            return lambda size: int(rate * COIN * size / 1000)
+        if o.get('fee') is not None:
+            return int(satoshis(o['fee']))
+        return None
+
+    @command('wpn')
+    async def createoffer(self, give, want, options=None, password=None, wallet: Abstract_Wallet = None):
+        """Make an asset trade offer (envelope v1): give and want are {"asset":"NAME","quantity":n}
+        or {"coins":x}. Options: expiry_blocks (1440) or expiry_height (0 = none), address, parts
+        (ladder), utxo {"txid","vout"}, setup (true), allow_owner_token, feeRate. The offered output
+        is frozen until taken or cancelled. Returns offers (texts), outpoints, setup_txid, warnings."""
+        from .offers import create_offer, leg_from_dict
+        o = self._opts(options)
+        utxo = o.get('utxo')
+        if isinstance(utxo, dict):
+            utxo = f"{utxo['txid']}:{int(utxo['vout'])}"
+        return await create_offer(wallet, self.network, leg_from_dict(give), leg_from_dict(want), password=password,
+                                  expiry_blocks=o.get('expiry_blocks'), expiry_height=o.get('expiry_height'),
+                                  address=o.get('address'), parts=int(o.get('parts', 1)), utxo=utxo,
+                                  setup=bool(o.get('setup', True)), allow_owner_token=bool(o.get('allow_owner_token')),
+                                  fee=self._fee_opt(o))
+
+    @command('n')
+    async def decodeoffer(self, offer, wallet: Abstract_Wallet = None):
+        """Check an offer (or a legacy RIP-15 signed partial in hex) against the chain as the
+        server reports it: valid, errors, kind, give, want (the maker's view), price, expiry,
+        state, confirmations, warnings."""
+        from .offers import decode_offer
+        info = await decode_offer(self.network, offer, wallet=wallet)
+        return info.to_dict()
+
+    @command('wpn')
+    async def takeoffer(self, offer, options=None, password=None, wallet: Abstract_Wallet = None):
+        """Take an offer: adds this wallet's inputs and outputs, signs them ALL and broadcasts.
+        Options: address, minconf (1), feeRate, allow_owner_token, dry_run. Returns txid, fee,
+        you_give, you_receive, warnings."""
+        from .offers import take_offer
+        o = self._opts(options)
+        return await take_offer(wallet, self.network, offer, password=password, address=o.get('address'),
+                                minconf=int(o.get('minconf', 1)), allow_owner_token=bool(o.get('allow_owner_token')),
+                                fee=self._fee_opt(o), dry_run=bool(o.get('dry_run')))
+
+    @command('wpn')
+    async def canceloffer(self, offer, options=None, password=None, wallet: Abstract_Wallet = None):
+        """Cancel an offer of this wallet by spending its input back to a new address; "expired"
+        cancels every expired one. Returns txid and cancelled."""
+        from .offers import cancel_offer
+        o = self._opts(options)
+        return await cancel_offer(wallet, self.network, offer, password=password, fee=self._fee_opt(o))
+
+    @command('wn')
+    async def listoffers(self, include_closed=False, wallet: Abstract_Wallet = None):
+        """This wallet's offers: outpoint, state (open, expired, taken, cancelled), give, want,
+        expiry_height, offer, spent_by."""
+        from .offers import offer_states
+        return await offer_states(wallet, self.network, include_closed=bool(include_closed))
+
+    @command('wpn')
+    async def createhtlc(self, options, password=None, wallet: Abstract_Wallet = None):
+        """Create (and fund) an HTLC: options recipient_pubkey, refund_pubkey (default: a key of this
+        wallet), hash (default: a new secret, returned once and kept in the wallet), locktime or
+        blocks (2880), template (evrlight or sisyphus), fund {"coins":x} or
+        {"asset":"NAME","quantity":n,"coins":x}. Returns script, address, hash, secret, locktime, txid."""
+        from .offers import create_htlc
+        o = self._opts(options)
+        if not o.get('recipient_pubkey'):
+            raise UserFacingException('options need recipient_pubkey')
+        return await create_htlc(wallet, self.network, recipient_pubkey=o['recipient_pubkey'],
+                                 refund_pubkey=o.get('refund_pubkey'), hash_hex=o.get('hash'),
+                                 locktime=o.get('locktime'), blocks=o.get('blocks'),
+                                 template=o.get('template', 'evrlight'), fund=o.get('fund'), password=password,
+                                 fee=self._fee_opt(o))
+
+    @command('wpn')
+    async def claimhtlc(self, contract, secret=None, outputs=None, options=None, password=None, wallet: Abstract_Wallet = None):
+        """Claim the outputs of an HTLC with the secret (from the argument, the wallet, or the claim
+        of a counter-HTLC with the same hash). contract: script hex or a stored HTLC address;
+        outputs: [{"txid","vout"}] or a txid (default: all). Options: address, feeRate."""
+        from .offers import claim_htlc
+        o = self._opts(options)
+        return await claim_htlc(wallet, self.network, contract, secret, outputs, address=o.get('address'),
+                                fee=self._fee_opt(o), password=password)
+
+    @command('wpn')
+    async def refundhtlc(self, contract, outputs=None, options=None, password=None, wallet: Abstract_Wallet = None):
+        """Refund the outputs of an HTLC to this wallet after its locktime."""
+        from .offers import refund_htlc
+        o = self._opts(options)
+        return await refund_htlc(wallet, self.network, contract, outputs, address=o.get('address'),
+                                 fee=self._fee_opt(o), password=password)
+
+    @command('n')
+    async def decodehtlc(self, contract, txid=None, wallet: Abstract_Wallet = None):
+        """Decode an HTLC (script hex, a stored HTLC address, or the txid of its claim or refund):
+        template, hash, keys, locktime, address, the outputs found (txid: the funding transaction
+        only), state, and the secret once a claim revealed it."""
+        from .offers import decode_htlc
+        return await decode_htlc(wallet, self.network, contract, txid)
+
+    @command('w')
+    async def listhtlcs(self, wallet: Abstract_Wallet = None):
+        """The HTLC contracts stored in this wallet (secrets not shown)."""
+        from .offers import list_htlcs
+        return list_htlcs(wallet)
+
     @command('n')
     async def getaddressbalance(self, address):
         """Return the balance of any address. Note: This is a walletless
@@ -1634,6 +1755,11 @@ command_options = {
     'to_address':  (None, "Address that receives the claimed tokens or the payout"),
     'amount':      (None, "Amount (default: all available)"),
     'option':      (None, "Option number to cast for (vote tokens), or yes/no/abstain (vaults)"),
+    'options':     (None, "JSON object of options (offers and HTLCs, as the node's)"),
+    'include_closed': (None, "Also list taken and cancelled offers"),
+    'secret':      (None, "The 32-byte HTLC secret in hex"),
+    'outputs':     (None, "HTLC outputs to spend: JSON [{\"txid\",\"vout\"}] or [\"txid\"] (default: all)"),
+    'txid':        (None, "Transaction ID"),
 }
 
 
@@ -1652,6 +1778,7 @@ arg_types = {
     'jsontx': json_loads,
     'inputs': json_loads,
     'outputs': json_loads,
+    'include_closed': eval_bool,
     'fee': lambda x: str(to_decimal(x)) if x is not None else None,
     'amount': lambda x: str(to_decimal(x)) if not parse_max_spend(x) else x,
     'locktime': int,

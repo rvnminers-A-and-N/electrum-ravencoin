@@ -22,6 +22,7 @@ from .asset_qualifier_tag_panel import QualifierAssetPanel
 from .asset_freeze_tag_panel import ViewFreezePanel
 from .asset_broadcast_panel import MakeBroadcastPanel
 from .asset_vote_vault_panel import VoteTokenPanel, VaultPanel
+from .asset_offers_panel import OffersPanel
 
 if TYPE_CHECKING:
     from .main_window import ElectrumWindow
@@ -79,6 +80,12 @@ class AssetTab(QWidget, MessageBoxMixin, Logger):
         # Vote tokens and vault assets (protocol 1.13 server); read-only in watch-only wallets.
         self.vote_tab = VoteTokenPanel(self)
         self.vault_tab = VaultPanel(self)
+        # Asset trade offers and HTLC swaps (signing wallets only)
+        if self.wallet.is_watching_only():
+            self.offers_tab = QLabel(_("Watch only wallets cannot sign offers"))
+            self.offers_tab.setAlignment(Qt.AlignCenter)
+        else:
+            self.offers_tab = OffersPanel(self)
 
         menu = MyMenu(window.config)
         menu.addConfig(
@@ -169,6 +176,7 @@ class AssetTab(QWidget, MessageBoxMixin, Logger):
             )
             tabs.addTab(self.vote_tab, read_QIcon("tab_history.png"), _("Votes"))
             tabs.addTab(self.vault_tab, read_QIcon("lock.png"), _("Vaults"))
+            tabs.addTab(self.offers_tab, read_QIcon("swap.png"), _("Offers"))
 
             tabs.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
 
@@ -183,6 +191,8 @@ class AssetTab(QWidget, MessageBoxMixin, Logger):
                     self.searchable_list = self.freeze_tab.asset_list
                 else:
                     self.searchable_list = DummySearchableList()
+                if tabs.widget(index) is self.offers_tab and isinstance(self.offers_tab, OffersPanel):
+                    self.offers_tab.refresh()
 
             tabs.currentChanged.connect(on_change_tab)
 
