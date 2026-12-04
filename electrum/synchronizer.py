@@ -768,6 +768,9 @@ class Synchronizer(SynchronizerBase):
         try:
             metadata = self.adb.get_metadata_for_synchronizer(asset)
             if asset_status(metadata, (self.adb.get_asset_v2(asset) or {}).get('state_hash')) == status:
+                # up to date: an earlier reply that did not match its own announcement may have armed the
+                # stale timer; this announcement shows we caught up, so it must not disconnect us later
+                self._stale_asset_metadatas.pop(asset, asyncio.Future()).cancel()
                 return
             if (asset, status) in self.requested_asset_metadata:
                 return
@@ -780,7 +783,6 @@ class Synchronizer(SynchronizerBase):
             result = await self.interface.get_asset_metadata(asset)
         self._requests_answered += 1
         self.logger.info(f'receiving metadata {asset}: {result}')
-        self.adb.set_asset_v2(asset, (result or {}).get('v2'))
         if asset_status(result) != status:
             self.logger.info(f"error: asset status mismatch: {asset}. we'll wait a bit for status update.")
             # The server is supposed to send a new status notification, which will trigger a new
@@ -792,6 +794,10 @@ class Synchronizer(SynchronizerBase):
             self._stale_asset_metadatas[asset] = await self.taskgroup.spawn(disconnect_if_still_stale)
         else:
             self._stale_asset_metadatas.pop(asset, asyncio.Future()).cancel()
+            # the v2 state is taken only from a reply that matches the announced status: taken from a
+            # mismatching reply, it made the local status (old legacy part + new state hash) equal the next
+            # announcement, which was then skipped while the stale timer kept the wallet "not up to date"
+            self.adb.set_asset_v2(asset, (result or {}).get('v2'))
 
             def is_bad_reason():
                 base_tup = self.adb.db.get_verified_asset_metadata_base_source(asset)
