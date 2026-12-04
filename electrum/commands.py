@@ -752,13 +752,19 @@ class Commands:
     # ---- asset trade offers and HTLC swaps (offers-spec.md; same names and arguments as the node)
 
     @staticmethod
-    def _opts(options) -> dict:
+    def _opts(options, allowed=None) -> dict:
+        '''A JSON object of options (numbers with a decimal point kept exact); with `allowed`, other
+        keys are refused.'''
         if options is None:
             return {}
         if isinstance(options, str):
             options = json.loads(options, parse_float=lambda x: str(to_decimal(x)))
         if not isinstance(options, dict):
             raise UserFacingException('options must be a JSON object')
+        if allowed is not None:
+            bad = set(options) - set(allowed)
+            if bad:
+                raise UserFacingException(f'unknown options: {", ".join(sorted(bad))}')
         return options
 
     @staticmethod
@@ -1033,16 +1039,6 @@ class Commands:
 
     _ISSUE_OPTS = {'units', 'reissuable', 'ipfs_hash', 'permanent_ipfs_hash', 'metadata_mutable', 'remintable',
                    'version', 'change_address', 'to_address', 'broadcast'}
-
-    @staticmethod
-    def _opts(options, allowed):
-        o = options or {}
-        if isinstance(o, str):
-            o = json.loads(o)
-        bad = set(o) - set(allowed)
-        if bad:
-            raise UserFacingException(f'unknown options: {", ".join(sorted(bad))}')
-        return o
 
     async def _send_or_return(self, tx, password, wallet, options, extra=None):
         wallet.sign_transaction(tx, password)
