@@ -2300,6 +2300,17 @@ class Abstract_Wallet(ABC, Logger, EventListener):
                 toll_outputs = toll_requirements(
                     [], [(o.asset, base_script_of(o.scriptpubkey), o.asset_aware_value())
                          for o in outputs + txo if o.asset], toll_terms, self._global_burn_script())
+            # pq-outputs.md: asset change of a spend from a wrapped PQ address keeps its address
+            # (a legacy change address would drop the asset's post-quantum protection).
+            pq_asset_coins = defaultdict(list)
+            for c in itertools.chain(coins, txi, fixed_inputs):
+                if getattr(c, 'asset', None) and self.is_pq_address_mine(c.address) \
+                        and self.get_txin_type(c.address) == 'pq-p2sh':
+                    pq_asset_coins[c.asset].append(c)
+            for asset, acoins in pq_asset_coins.items():
+                if asset not in restricted_change_addresses:
+                    restricted_change_addresses[asset] = max(
+                        acoins, key=lambda c: c.value_sats(asset_aware=True)).address
             # PQ witnesses differ in size by scheme (3,773 or 7,927 bytes): set the size hint
             # before the coin chooser estimates fees.
             for c in itertools.chain(coins, txi, fixed_inputs):
