@@ -984,6 +984,14 @@ class Transaction:
             sc = desc.expand()
             if script := sc.scriptcode_for_sighash:
                 if txin.asset is not None:
+                    # The real locking script, when known, is the script code: an issue, reissue or
+                    # IPFS-carrying output is not the transfer script guessed below (fee bumps of a tx
+                    # spending such an output signed the guess and were refused).
+                    real_spk = None
+                    if txin.utxo is not None and txin.prevout.out_idx < len(txin.utxo.outputs()):
+                        real_spk = txin.utxo.outputs()[txin.prevout.out_idx].scriptpubkey
+                    if real_spk and real_spk.startswith(script):
+                        return real_spk.hex()
                     if wallet and txin.asset[-1] == '!':
                         # If no wallet, guess that it is a transfer
                         asset_source_outpoint = wallet.adb.get_asset_metadata_outpoint(txin.asset)
