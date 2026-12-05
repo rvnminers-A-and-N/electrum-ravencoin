@@ -1579,7 +1579,8 @@ class AddressSynchronizer(Logger, EventListener):
             for txout in tx.outputs():
                 v_out += txout.value
         if v_in is not None:
-            fee = v_in - v_out
+            from .feesplit import tx_release
+            fee = v_in + tx_release(tx) - v_out   # an EXECUTE payload releases coin from the fund
         else:
             fee = None
         # save result

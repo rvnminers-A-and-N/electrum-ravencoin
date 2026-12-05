@@ -950,6 +950,7 @@ class SimpleConfig(Logger):
     GUI_QT_SHOW_TAB_CONSOLE = ConfigVar('show_console_tab', default=False, type_=bool)
     GUI_QT_SHOW_TAB_BROADCASTS = ConfigVar('show_broadcasts_tab', default=True, type_=bool)
     GUI_QT_SHOW_TAB_ATOMIC_SWAPS = ConfigVar('show_atomic_swap_tab', default=True, type_=bool)
+    GUI_QT_SHOW_TAB_GOVERNANCE = ConfigVar('show_governance_tab', default=True, type_=bool)
 
     GUI_QML_PREFERRED_REQUEST_TYPE = ConfigVar('preferred_request_type', default='bolt11', type_=str)
     GUI_QML_USER_KNOWS_PRESS_AND_HOLD = ConfigVar('user_knows_press_and_hold', default=False, type_=bool)

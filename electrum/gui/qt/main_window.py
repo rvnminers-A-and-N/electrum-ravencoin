@@ -220,6 +220,7 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger, QtEventListener):
         self.contacts_tab = self.create_contacts_tab()
         self.broadcast_view_tab = self.create_view_broadcasts_tab()
         self.atomic_swap_tab = self.create_atomic_swap_tab()
+        self.governance_tab = self.create_governance_tab()
         #self.channels_tab = self.create_channels_tab()
         tabs.addTab(self.create_history_tab(), read_QIcon("tab_history.png"), _('History'))
         tabs.addTab(self.send_tab, read_QIcon("tab_send.png"), _('Send'))
@@ -235,6 +236,7 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger, QtEventListener):
 
         add_optional_tab(tabs, self.broadcast_view_tab, read_QIcon("broadcast_recv.png"), _("&Broadcasts"))
         add_optional_tab(tabs, self.atomic_swap_tab, read_QIcon("swap.png"), _("A&tomic Swaps"))
+        add_optional_tab(tabs, self.governance_tab, read_QIcon("tab_history.png"), _("&Governance"))
         add_optional_tab(tabs, self.addresses_tab, read_QIcon("tab_addresses.png"), _("A&ddresses"))
         #add_optional_tab(tabs, self.channels_tab, read_QIcon("lightning.png"), _("Channels"))
         add_optional_tab(tabs, self.utxo_tab, read_QIcon("tab_coins.png"), _("Co&ins"))
@@ -1225,6 +1227,12 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger, QtEventListener):
         from .broadcast_view_tab import ViewBroadcastTab
         tab = ViewBroadcastTab(self)
         tab.is_shown_cv = self.config.cv.GUI_QT_SHOW_TAB_BROADCASTS
+        return tab
+
+    def create_governance_tab(self):
+        from .governance_tab import GovernanceTab
+        tab = GovernanceTab(self)
+        tab.is_shown_cv = self.config.cv.GUI_QT_SHOW_TAB_GOVERNANCE
         return tab
 
     def create_atomic_swap_tab(self):

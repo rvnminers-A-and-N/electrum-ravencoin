@@ -181,6 +181,18 @@ def _vote_choice(prop: dict, choice) -> int:
         return bits
     return int(choice)
 
+def _feesplit_coins(obj):
+    '''A fee-split result with its base-unit amounts as coin strings.'''
+    from .feesplit import AMOUNT_KEYS
+    if isinstance(obj, list):
+        return [_feesplit_coins(x) for x in obj]
+    if not isinstance(obj, dict):
+        return obj
+    return {k: (str(to_decimal(v) / COIN) if k in AMOUNT_KEYS and k != 'shares' and isinstance(v, int)
+                and not isinstance(v, bool) else (v if k == 'shares' else _feesplit_coins(v)))
+            for k, v in obj.items()}
+
+
 class Commands:
 
     def __init__(self, *, config: 'SimpleConfig',
@@ -703,6 +715,81 @@ class Commands:
         wallet.sign_transaction(tx, password)
         await self.network.broadcast_transaction(tx)
         return {'txid': tx.txid(), 'tally_address': vote_tally_address(asset, int(option))}
+
+    @command('n')
+    async def feesplit_info(self):
+        """fee_split state: shares, pool (balance, next payout), fund (balance, cap, spent), totals, amounts in coins."""
+        return _feesplit_coins(await self.network.feesplit_request('blockchain.feesplit.info', []))
+
+    @command('n')
+    async def feesplit_amounts(self, amount):
+        """How an asset fee of this size is split between burn, the miner pool and the community fund."""
+        return _feesplit_coins(await self.network.feesplit_request('blockchain.feesplit.amounts', [satoshis(amount)]))
+
+    @command('n')
+    async def fund_info(self):
+        """Community fund rules and state: balance, cap, open proposals, deposit, windows, quorum and thresholds."""
+        return _feesplit_coins(await self.network.feesplit_request('blockchain.fund.info', []))
+
+    @command('n')
+    async def fund_proposals(self, status=None):
+        """Community fund proposals, newest first (status: voting, rejected, objection, vetoed, payable,
+        executed, expired or open)."""
+        return _feesplit_coins(await self.network.feesplit_request('blockchain.fund.proposals', [status] if status else []))
+
+    @command('n')
+    async def fund_proposal(self, txid):
+        """One community fund proposal with its tallies and timeline."""
+        return _feesplit_coins(await self.network.feesplit_request('blockchain.fund.proposal', [txid]))
+
+    @command('wpn')
+    async def fund_propose(self, amount, payee, title, document_hash, deposit=None, password=None,
+                           wallet: Abstract_Wallet = None):
+        """Propose a community fund payment of amount to payee (P2PKH or P2SH address), with a title and the
+        SHA256 of a published document. The deposit (default: the minimum) goes to the fund and is never refunded."""
+        from .feesplit import make_propose_tx
+        if deposit is None:
+            deposit_sats = int((await self.network.feesplit_request('blockchain.fund.info', []))['deposit'])
+        else:
+            deposit_sats = satoshis(deposit)
+        tx = make_propose_tx(wallet, satoshis(amount), self._resolver(payee, wallet), title, document_hash, deposit_sats)
+        wallet.sign_transaction(tx, password)
+        await self.network.broadcast_transaction(tx)
+        return {'txid': tx.txid(), 'deposit': str(to_decimal(deposit_sats) / COIN)}
+
+    @command('wpn')
+    async def fund_vote(self, txid, choice, password=None, wallet: Abstract_Wallet = None):
+        """Vote yes, no or abstain on a community fund proposal: every coin of this wallet created before the
+        proposal is spent back to the wallet with a ballot (its value is the weight)."""
+        from .feesplit import make_ballot_txs
+        prop = await self.network.feesplit_request('blockchain.fund.proposal', [txid])
+        txs = make_ballot_txs(wallet, prop, str(choice))
+        out = []
+        for tx in txs:
+            wallet.sign_transaction(tx, password)
+            await self.network.broadcast_transaction(tx)
+            out.append(tx.txid())
+        weight = sum(i.value_sats() for tx in txs for i in tx.inputs())
+        return {'txids': out, 'weight': str(to_decimal(weight) / COIN)}
+
+    @command('wpn')
+    async def fund_execute(self, txid, password=None, wallet: Abstract_Wallet = None):
+        """Execute a payable community fund proposal: the fund pays the payee, this wallet pays the fee."""
+        from .feesplit import make_execute_tx
+        prop = await self.network.feesplit_request('blockchain.fund.proposal', [txid])
+        tx = make_execute_tx(wallet, prop)
+        wallet.sign_transaction(tx, password)
+        await self.network.broadcast_transaction(tx)
+        return {'txid': tx.txid()}
+
+    @command('wpn')
+    async def fund_donate(self, target, amount, password=None, wallet: Abstract_Wallet = None):
+        """Donate coin to the miner pool (target pool) or the community fund (target fund)."""
+        from .feesplit import make_donate_tx
+        tx = make_donate_tx(wallet, str(target), satoshis(amount))
+        wallet.sign_transaction(tx, password)
+        await self.network.broadcast_transaction(tx)
+        return {'txid': tx.txid()}
 
     @command('n')
     async def getvaultinfo(self, asset):

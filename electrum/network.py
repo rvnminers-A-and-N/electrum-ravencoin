@@ -1426,6 +1426,17 @@ class Network(Logger, NetworkRetryManager[ServerAddr]):
         interface = self.interface
         return interface.tip if interface else 0
 
+    @best_effort_reliable
+    @catch_server_exceptions
+    async def feesplit_request(self, method: str, params: list):
+        if self.interface is None:
+            raise RequestTimedOut()
+        return await self.interface.feesplit_request(method, params)
+
+    def get_feesplit_info_cached(self) -> Optional[dict]:
+        '''The main server's fee-split state as of its last fund notification (None without fee split).'''
+        return getattr(self.interface, 'feesplit_info', None) if self.interface else None
+
     def on_chainlock(self, interface, verified, reported) -> None:
         '''An interface verified a coinbase ChainLock (or None) and reports the node's lock (or None).'''
         interface.chainlock = (verified, reported)

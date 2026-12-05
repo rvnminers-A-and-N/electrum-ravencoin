@@ -713,6 +713,7 @@ class Interface(Logger):
                     await group.spawn(self.request_fee_estimates)
                     await group.spawn(self.run_fetch_blocks)
                     await group.spawn(self.run_chainlocks)
+                    await group.spawn(self.run_feesplit)
                     await group.spawn(self.monitor_connection)
             except aiorpcx.jsonrpc.RPCError as e:
                 if e.code in (
@@ -790,6 +791,36 @@ class Interface(Logger):
             util.trigger_callback('network_updated')
             await self.network.switch_unwanted_fork_interface()
             await self.network.switch_lagging_interface()
+
+    async def feesplit_request(self, method: str, params: list):
+        '''fee_split methods (1.15): blockchain.feesplit.info/amounts, blockchain.fund.info/proposals/proposal.'''
+        res = await self._r4_request(method, params)
+        if method in ('blockchain.feesplit.info', 'blockchain.feesplit.amounts', 'blockchain.fund.info',
+                      'blockchain.fund.proposal') and not isinstance(res, dict):
+            raise RequestCorrupted(f'{method}: not an object')
+        if method == 'blockchain.fund.proposals' and not isinstance(res, list):
+            raise RequestCorrupted(f'{method}: not a list')
+        return res
+
+    async def run_feesplit(self):
+        '''blockchain.fund.subscribe: refresh the fee-split state (shares, active, pool, fund) when it changes.'''
+        if not self.supports_round4():
+            return
+        queue = asyncio.Queue()
+        try:
+            await self.session.subscribe('blockchain.fund.subscribe', [], queue)
+        except aiorpcx.jsonrpc.RPCError as e:
+            self.logger.info(f'the server serves no fee split ({e})')
+            return
+        while True:
+            await queue.get()
+            try:
+                info = await self.feesplit_request('blockchain.feesplit.info', [])
+            except aiorpcx.jsonrpc.RPCError:
+                info = None
+            self.feesplit_info = info
+            if self.is_main_server():
+                util.trigger_callback('feesplit_updated')
 
     async def run_chainlocks(self):
         '''blockchain.clsig.subscribe (1.15, servers whose node has native masternodes). A coinbase lock is

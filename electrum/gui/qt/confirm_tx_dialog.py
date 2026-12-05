@@ -600,6 +600,9 @@ class TxEditor(WindowModalDialog):
                 self.error = long_warning
             else:
                 messages.append(long_warning)
+        line = self.get_feesplit_line()
+        if line:
+            messages.append(line)
         tolls = self.get_tolls()
         for t in tolls:
             msg = _('This transfer pays a toll of {amount} to {address} for {assets} (set by the issuer).').format(
@@ -630,6 +633,21 @@ class TxEditor(WindowModalDialog):
 
         # TODO: warn if we send change back to input address
         return messages
+
+    def get_feesplit_line(self):
+        '''"500 RVN fee: 250 burned, 150 to the miner pool, 100 to the community fund" once fee_split is active.'''
+        try:
+            from electrum.feesplit import split_line, fee_output_total
+            net = self.main_window.network
+            info = net.get_feesplit_info_cached() if net else None
+            total = fee_output_total(self.tx) if self.tx else 0
+            if not total:
+                return None
+            return split_line(total, info, self.main_window.base_unit(),
+                              fmt=lambda v: self.main_window.format_amount(v).strip())
+        except Exception as e:
+            _logger.info(f'cannot compute the fee split: {e!r}')
+            return None
 
     def get_tolls(self):
         '''Tolls of self.tx (assets_v2), [] when there are none or the wallet can't tell.'''
