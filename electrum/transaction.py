@@ -813,6 +813,15 @@ def multisig_script(public_keys: Sequence[str], m: int) -> str:
 
 
 
+# Special transactions (native masternodes): version 3 with the type in the high 16 bits; they carry
+# vExtraPayload (CompactSize length + bytes) after nLockTime, as part of the txid.
+SPECIAL_TX_TYPES = {1: 'ProRegTx', 2: 'ProUpServTx', 3: 'ProUpRegTx', 4: 'ProUpRevTx'}
+
+
+def has_extra_payload(version: int) -> bool:
+    return (version & 0xffff) == 3 and (version >> 16) != 0
+
+
 class Transaction:
     _cached_network_ser: Optional[str]
 
@@ -833,6 +842,7 @@ class Transaction:
         self._outputs = None  # type: List[TxOutput]
         self._locktime = 0
         self._version = 2
+        self._extra_payload = None  # type: Optional[bytes]  # special transactions only
 
         self._cached_txid = None  # type: Optional[str]
 
@@ -857,6 +867,16 @@ class Transaction:
         self._version = value
         self.invalidate_ser_cache()
 
+    @property
+    def extra_payload(self) -> Optional[bytes]:
+        self.deserialize()
+        return self._extra_payload
+
+    @property
+    def special_type(self) -> int:
+        '''The type of a special transaction (native masternodes), 0 for an ordinary one.'''
+        return (self.version >> 16) if has_extra_payload(self.version) else 0
+
     def to_json(self) -> dict:
         d = {
             'version': self.version,
@@ -864,6 +884,10 @@ class Transaction:
             'inputs': [txin.to_json() for txin in self.inputs()],
             'outputs': [txout.to_json() for txout in self.outputs()],
         }
+        if self.special_type:
+            d['special_type'] = self.special_type
+            d['special_type_name'] = SPECIAL_TX_TYPES.get(self.special_type, 'unknown')
+            d['extra_payload'] = self.extra_payload.hex()
         return d
 
     def inputs(self) -> Sequence[TxInput]:
@@ -905,6 +929,12 @@ class Transaction:
                 parse_witness(vds, txin)
         self._inputs = txins  # only expose field after witness is parsed, for sanity
         self._locktime = vds.read_uint32()
+        if has_extra_payload(self._version):
+            n = vds.read_compact_size()
+            payload = vds.read_bytes(n)
+            if len(payload) != n:
+                raise SerializationError('truncated special transaction payload')
+            self._extra_payload = bytes(payload)
         if vds.can_read_more():
             raise SerializationError('extra junk at the end')
 
@@ -1054,9 +1084,15 @@ class Transaction:
             marker = '00'
             flag = '01'
             witness = ''.join(self.serialize_witness(x, estimate_size=estimate_size) for x in inputs)
-            return nVersion + marker + flag + txins + txouts + witness + nLocktime
+            return nVersion + marker + flag + txins + txouts + witness + nLocktime + self._payload_hex()
         else:
-            return nVersion + txins + txouts + nLocktime
+            return nVersion + txins + txouts + nLocktime + self._payload_hex()
+
+    def _payload_hex(self) -> str:
+        # vExtraPayload of a special transaction: after nLockTime, part of the txid.
+        if self._extra_payload is None:
+            return ''
+        return var_int(len(self._extra_payload)) + self._extra_payload.hex()
 
     def to_qr_data(self) -> Tuple[str, bool]:
         """Returns (serialized_tx, is_complete). The tx is serialized to be put inside a QR code. No side-effects.
