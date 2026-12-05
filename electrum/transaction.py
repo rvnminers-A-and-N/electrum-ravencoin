@@ -813,13 +813,39 @@ def multisig_script(public_keys: Sequence[str], m: int) -> str:
 
 
 
-# Special transactions (native masternodes): version 3 with the type in the high 16 bits; they carry
-# vExtraPayload (CompactSize length + bytes) after nLockTime, as part of the txid.
+# Special transactions (native masternodes): version 3 with the type in the high 16 bits. They serialize as any
+# transaction (the usual txid and sighash); the payload is in exactly one zero-value output
+# OP_RETURN <"MNPL" || payload> (doc/native-masternodes.md, "Transaction format").
 SPECIAL_TX_TYPES = {1: 'ProRegTx', 2: 'ProUpServTx', 3: 'ProUpRegTx', 4: 'ProUpRevTx'}
+MNPL_MAGIC = b'MNPL'
+MNPL_MAX_PAYLOAD = 10000
 
 
 def has_extra_payload(version: int) -> bool:
     return (version & 0xffff) == 3 and (version >> 16) != 0
+
+
+def mnpl_payload(script: bytes) -> Optional[bytes]:
+    '''The payload of an output script OP_RETURN <one push of "MNPL" || payload> (direct or OP_PUSHDATA1/2/4,
+    ending the script), or None.'''
+    script = bytes(script)
+    if len(script) < 2 or script[0] != 0x6a:
+        return None
+    op, at = script[1], 2
+    if 0 < op < 0x4c:
+        size = op
+    elif op in (0x4c, 0x4d, 0x4e):
+        width = {0x4c: 1, 0x4d: 2, 0x4e: 4}[op]
+        if len(script) < at + width:
+            return None
+        size = int.from_bytes(script[at:at + width], 'little')
+        at += width
+    else:
+        return None
+    data = script[at:]
+    if len(data) != size or not data.startswith(MNPL_MAGIC) or size - 4 > MNPL_MAX_PAYLOAD:
+        return None
+    return data[4:]
 
 
 class Transaction:
@@ -842,7 +868,6 @@ class Transaction:
         self._outputs = None  # type: List[TxOutput]
         self._locktime = 0
         self._version = 2
-        self._extra_payload = None  # type: Optional[bytes]  # special transactions only
 
         self._cached_txid = None  # type: Optional[str]
 
@@ -869,8 +894,12 @@ class Transaction:
 
     @property
     def extra_payload(self) -> Optional[bytes]:
-        self.deserialize()
-        return self._extra_payload
+        '''The payload of a special transaction: its one zero-value MNPL output; None for an ordinary transaction
+        or one without exactly one such output (invalid after activation).'''
+        if not self.special_type:
+            return None
+        found = [(o.value, p) for o, p in ((o, mnpl_payload(o.scriptpubkey)) for o in self.outputs()) if p is not None]
+        return found[0][1] if len(found) == 1 and found[0][0] == 0 else None
 
     @property
     def special_type(self) -> int:
@@ -887,7 +916,7 @@ class Transaction:
         if self.special_type:
             d['special_type'] = self.special_type
             d['special_type_name'] = SPECIAL_TX_TYPES.get(self.special_type, 'unknown')
-            d['extra_payload'] = self.extra_payload.hex()
+            d['extra_payload'] = self.extra_payload.hex() if self.extra_payload is not None else None
         return d
 
     def inputs(self) -> Sequence[TxInput]:
@@ -929,12 +958,6 @@ class Transaction:
                 parse_witness(vds, txin)
         self._inputs = txins  # only expose field after witness is parsed, for sanity
         self._locktime = vds.read_uint32()
-        if has_extra_payload(self._version):
-            n = vds.read_compact_size()
-            payload = vds.read_bytes(n)
-            if len(payload) != n:
-                raise SerializationError('truncated special transaction payload')
-            self._extra_payload = bytes(payload)
         if vds.can_read_more():
             raise SerializationError('extra junk at the end')
 
@@ -1084,15 +1107,9 @@ class Transaction:
             marker = '00'
             flag = '01'
             witness = ''.join(self.serialize_witness(x, estimate_size=estimate_size) for x in inputs)
-            return nVersion + marker + flag + txins + txouts + witness + nLocktime + self._payload_hex()
+            return nVersion + marker + flag + txins + txouts + witness + nLocktime
         else:
-            return nVersion + txins + txouts + nLocktime + self._payload_hex()
-
-    def _payload_hex(self) -> str:
-        # vExtraPayload of a special transaction: after nLockTime, part of the txid.
-        if self._extra_payload is None:
-            return ''
-        return var_int(len(self._extra_payload)) + self._extra_payload.hex()
+            return nVersion + txins + txouts + nLocktime
 
     def to_qr_data(self) -> Tuple[str, bool]:
         """Returns (serialized_tx, is_complete). The tx is serialized to be put inside a QR code. No side-effects.
