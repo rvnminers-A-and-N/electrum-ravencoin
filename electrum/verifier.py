@@ -60,6 +60,7 @@ class SPV(NetworkJobOnDefaultServer):
         self.merkle_roots = {}  # txid -> merkle root (once it has been verified)
         self.requested_merkle = set()  # txid set of pending requests
         self.verifying = set()
+        self.verifying_txs = set()  # txids whose full verification (add_verified_tx) is in flight
 
     async def _run_tasks(self, *, taskgroup):
         await super()._run_tasks(taskgroup=taskgroup)
@@ -106,7 +107,10 @@ class SPV(NetworkJobOnDefaultServer):
         # do not request merkle branch if we already requested it
         if tx_hash in self.requested_merkle:
             return True
-        if tx_hash in self.merkle_roots and for_tx:
+        # A transaction is verified once per request; a proof another path (asset metadata, tags)
+        # already checked does not count, since only _verify_unverified_transaction records it
+        # in the wallet. Deferring on merkle_roots here left such a transaction unverified for good.
+        if for_tx and tx_hash in self.verifying_txs:
             return True
         # or before headers are available
         if not (0 < tx_height <= local_height):
@@ -127,6 +131,7 @@ class SPV(NetworkJobOnDefaultServer):
         unverified = self.wallet.get_unverified_txs()
         for tx_hash, tx_height in unverified.items():
             if await self._maybe_defer(tx_hash, tx_height, for_tx=True): continue
+            self.verifying_txs.add(tx_hash)
             await self.taskgroup.spawn(self._verify_unverified_transaction, tx_hash, tx_height)
 
         unverified_assets = self.wallet.get_unverified_asset_metadatas()
@@ -655,18 +660,21 @@ class SPV(NetworkJobOnDefaultServer):
 
     async def _verify_unverified_transaction(self, tx_hash, tx_height):
         try:
-            pos, header = await self._request_and_verify_single_proof(tx_hash, tx_height)
-        except aiorpcx.jsonrpc.RPCError:
-            self.logger.info(f'tx {tx_hash} not at height {tx_height}')
-            self.wallet.remove_unverified_tx(tx_hash, tx_height)
-            return
-        
-        header_hash = hash_header(header)
-        tx_info = TxMinedInfo(height=tx_height,
-                            timestamp=header.get('timestamp'),
-                            txpos=pos,
-                            header_hash=header_hash)
-        self.wallet.add_verified_tx(tx_hash, tx_info)
+            try:
+                pos, header = await self._request_and_verify_single_proof(tx_hash, tx_height)
+            except aiorpcx.jsonrpc.RPCError:
+                self.logger.info(f'tx {tx_hash} not at height {tx_height}')
+                self.wallet.remove_unverified_tx(tx_hash, tx_height)
+                return
+
+            header_hash = hash_header(header)
+            tx_info = TxMinedInfo(height=tx_height,
+                                timestamp=header.get('timestamp'),
+                                txpos=pos,
+                                header_hash=header_hash)
+            self.wallet.add_verified_tx(tx_hash, tx_info)
+        finally:
+            self.verifying_txs.discard(tx_hash)
 
 
     async def _request_and_verify_single_proof(self, tx_hash, tx_height, *, quick_return=False):
@@ -757,6 +765,7 @@ class SPV(NetworkJobOnDefaultServer):
     def remove_spv_proof_for_tx(self, tx_hash):
         self.merkle_roots.pop(tx_hash, None)
         self.requested_merkle.discard(tx_hash)
+        self.verifying_txs.discard(tx_hash)
 
     def is_up_to_date(self):
         #print(f'{self.requested_merkle=}')
