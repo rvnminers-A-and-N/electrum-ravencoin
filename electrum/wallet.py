@@ -2689,6 +2689,8 @@ class Abstract_Wallet(ABC, Logger, EventListener):
                 inputs=old_inputs,
                 outputs=fixed_outputs,
                 change_addrs=change_addrs,
+                # Only coin transactions come here (bump_fee takes asset transactions another way).
+                restricted_change_address={},
                 fee_estimator_vb=fee_estimator,
                 dust_threshold=self.dust_threshold())
         except NotEnoughFunds as e:
