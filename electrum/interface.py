@@ -712,6 +712,7 @@ class Interface(Logger):
                     await group.spawn(self.ping)
                     await group.spawn(self.request_fee_estimates)
                     await group.spawn(self.run_fetch_blocks)
+                    await group.spawn(self.run_chainlocks)
                     await group.spawn(self.monitor_connection)
             except aiorpcx.jsonrpc.RPCError as e:
                 if e.code in (
@@ -789,6 +790,43 @@ class Interface(Logger):
             util.trigger_callback('network_updated')
             await self.network.switch_unwanted_fork_interface()
             await self.network.switch_lagging_interface()
+
+    async def run_chainlocks(self):
+        '''blockchain.clsig.subscribe (1.15, servers whose node has native masternodes). A coinbase lock is
+        verified against our headers before the network uses it; the node's lock is only reported.'''
+        from .chainlock import parse_reported, verify_coinbase_lock, ChainLockError
+        if not self.supports_round4():
+            return
+        queue = asyncio.Queue()
+        try:
+            await self.session.subscribe('blockchain.clsig.subscribe', [], queue)
+        except aiorpcx.jsonrpc.RPCError as e:
+            if e.code != JSONRPC.METHOD_NOT_FOUND:
+                raise
+            self.logger.info('the server serves no ChainLocks')
+            return
+        verified = None
+        while True:
+            res = (await queue.get())[-1]
+            try:
+                node, cb = parse_reported(res)
+            except ChainLockError as e:
+                raise RequestCorrupted(f'blockchain.clsig: {e}') from e
+            if cb is not None and (verified is None or (cb['height'], cb['block_hash'])
+                                   != (verified.height, verified.block_hash)):
+                # the headers of the carrier may still be on their way
+                for _ in range(30):
+                    if self.blockchain.height() >= cb['carrier_height']:
+                        break
+                    await asyncio.sleep(1)
+                try:
+                    verified = await verify_coinbase_lock(self, cb)
+                except ChainLockError as e:
+                    self.logger.warning(f'coinbase ChainLock refused: {e}')
+                    verified = None
+            elif cb is None:
+                verified = None
+            self.network.on_chainlock(self, verified, node)
 
     async def _process_header_at_tip(self) -> bool:
         """Returns:

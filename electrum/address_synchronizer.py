@@ -689,11 +689,14 @@ class AddressSynchronizer(Logger, EventListener):
         # take care that nested calls work as expected
         def f(self, *args, **kwargs):
             orig_val = getattr(self.threadlocal_cache, 'local_height', None)
+            orig_lock = getattr(self.threadlocal_cache, 'chainlock_height', False)
             self.threadlocal_cache.local_height = orig_val or self.get_local_height()
+            self.threadlocal_cache.chainlock_height = orig_lock if orig_lock is not False else self.get_chainlock_height()
             try:
                 return func(self, *args, **kwargs)
             finally:
                 self.threadlocal_cache.local_height = orig_val
+                self.threadlocal_cache.chainlock_height = orig_lock
         return f
 
     @with_lock
@@ -1442,6 +1445,15 @@ class AddressSynchronizer(Logger, EventListener):
             return cached_local_height
         return self.network.get_local_height() if self.network else self.db.get('stored_height', 0)
 
+    def get_chainlock_height(self) -> Optional[int]:
+        '''Height of the ChainLock verified from a coinbase of our chain, None without one.'''
+        cached = getattr(self.threadlocal_cache, 'chainlock_height', False)
+        if cached is not False:
+            return cached
+        if not self.network or not hasattr(self.network, 'get_chainlock_height'):
+            return None
+        return self.network.get_chainlock_height()
+
     def set_future_tx(self, txid: str, *, wanted_height: int):
         """Mark a local tx as "future" (encumbered by a timelock).
         wanted_height is the min (abs) block height at which the tx can get into the mempool (be broadcast).
@@ -1461,7 +1473,9 @@ class AddressSynchronizer(Logger, EventListener):
             verified_tx_mined_info = self.db.get_verified_tx(tx_hash)
             if verified_tx_mined_info:
                 conf = max(self.get_local_height() - verified_tx_mined_info.height + 1, 0)
-                return verified_tx_mined_info._replace(conf=conf)
+                lock_height = self.get_chainlock_height()
+                chainlocked = lock_height is not None and verified_tx_mined_info.height <= lock_height
+                return verified_tx_mined_info._replace(conf=conf, chainlocked=chainlocked)
             elif tx_hash in self.unverified_tx:
                 height = self.unverified_tx[tx_hash]
                 return TxMinedInfo(height=height, conf=0)

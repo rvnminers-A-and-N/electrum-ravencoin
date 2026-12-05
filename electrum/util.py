@@ -1334,6 +1334,7 @@ class TxMinedInfo(NamedTuple):
     txpos: Optional[int] = None  # position of tx in serialized block
     header_hash: Optional[str] = None  # hash of block that mined tx
     wanted_height: Optional[int] = None  # in case of timelock, min abs block height
+    chainlocked: bool = False  # mined at or below a ChainLock verified from a coinbase of our chain
 
     def short_id(self) -> Optional[str]:
         if self.txpos is not None and self.txpos >= 0:

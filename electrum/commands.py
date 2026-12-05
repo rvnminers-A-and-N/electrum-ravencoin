@@ -240,6 +240,7 @@ class Commands:
             'version': ELECTRUM_VERSION,
             'default_wallet': self.config.get_wallet_path(),
             'fee_per_kb': self.config.fee_per_kb(),
+            'chainlock': self.network.get_chainlock_info(),
         }
         return response
 
@@ -1984,8 +1985,10 @@ class Commands:
             raise Exception(f"{repr(txid)} is not a txid")
         if not wallet.db.get_transaction(txid):
             raise Exception("Transaction not in wallet.")
+        info = wallet.adb.get_tx_height(txid)
         return {
-            "confirmations": wallet.adb.get_tx_height(txid).conf,
+            "confirmations": info.conf,
+            "chainlocked": info.chainlocked,
         }
 
     @command('')

@@ -1426,6 +1426,37 @@ class Network(Logger, NetworkRetryManager[ServerAddr]):
         interface = self.interface
         return interface.tip if interface else 0
 
+    def on_chainlock(self, interface, verified, reported) -> None:
+        '''An interface verified a coinbase ChainLock (or None) and reports the node's lock (or None).'''
+        interface.chainlock = (verified, reported)
+        if interface is self.interface:
+            util.trigger_callback('chainlock_updated')
+
+    def get_chainlock(self):
+        '''The ChainLock the wallet trusts (verified from a coinbase of our chain), if its block is still in
+        our chain, else None.'''
+        verified, _ = getattr(self.interface, 'chainlock', (None, None)) if self.interface else (None, None)
+        if verified is None:
+            return None
+        try:
+            if self.blockchain().get_hash(verified.height) != verified.block_hash:
+                return None
+        except Exception:
+            return None
+        return verified
+
+    def get_chainlock_height(self) -> Optional[int]:
+        lock = self.get_chainlock()
+        return lock.height if lock else None
+
+    def get_chainlock_info(self) -> dict:
+        _, reported = getattr(self.interface, 'chainlock', (None, None)) if self.interface else (None, None)
+        lock = self.get_chainlock()
+        return {
+            'verified': lock._asdict() if lock else None,
+            'reported_by_server': reported,
+        }
+
     def get_local_height(self) -> int:
         """Length of header chain, POW-verified.
         In case of a chain split, this is for the branch the main interface is on,

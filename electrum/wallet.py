@@ -1968,6 +1968,10 @@ class Abstract_Wallet(ABC, Logger, EventListener):
                 status = 2  # not SPV verified
         else:
             status = 3 + min(conf, 6)
+            if tx_mined_info.chainlocked:
+                # a ChainLock makes the block final whatever its depth
+                status = 3 + 6
+                extra.append(_('ChainLocked'))
         time_str = format_time(timestamp) if timestamp else _("unknown")
         status_str = TX_STATUS[status] if status < 4 else time_str
         if extra:

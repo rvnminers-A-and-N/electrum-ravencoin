@@ -481,6 +481,11 @@ class ElectrumWindow(QMainWindow, MessageBoxMixin, Logger, QtEventListener):
         self.refresh_tabs()
 
     @qt_event_listener
+    def on_event_chainlock_updated(self, *args):
+        # a new ChainLock makes more of the history final
+        self.refresh_tabs()
+
+    @qt_event_listener
     def on_event_on_quotes(self, *args):
         self.on_fx_quotes()
 
